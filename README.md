@@ -45,18 +45,18 @@ A copy of the vault ships with every release. You can access it via any of the f
 
 ## What it does
 
-- **Copy permanent link** gives the active file a generated key if it has none (12 letters and digits, or a GUID without hyphens if you prefer that shape) and copies `obsidian://permanent-links?vault=<vault>&key=<key>`. The link opens the file wherever it is, at a heading or a block if you add one: see [Permanent links](<./demo-vault/01 Permanent links.md>).
-- **Copy permanent link** on several files selected in the File explorer keys each file that has none and copies one Markdown list, a `- [name](link)` line per file in selection order: see [Permanent links](<./demo-vault/01 Permanent links.md>).
-- **Copy permanent link to heading or block**, in the Command Palette and the editor menu, copies a link that opens at the heading or block under the cursor, giving the block an id when it has none: see [Permanent links](<./demo-vault/01 Permanent links.md>).
-- **Key every file in folder**, in a folder's File explorer menu and the Command Palette, gives a generated key to every file without one in that folder and the folders inside it, after asking: see [Permanent links](<./demo-vault/01 Permanent links.md>).
+- `Copy permanent link` gives the active file a generated key if it has none (12 letters and digits, or a GUID without hyphens if you prefer that shape) and copies `obsidian://permanent-links?vault=<vault>&key=<key>`. The link opens the file wherever it is, at a heading or a block if you add one: see [Permanent links](<./demo-vault/01 Permanent links.md>).
+- `Copy permanent link` on several files selected in the File explorer keys each file that has none and copies one Markdown list, a `- [name](link)` line per file in selection order: see [Permanent links](<./demo-vault/01 Permanent links.md>).
+- `Copy permanent link to heading or block`, in the Command Palette and the editor menu, copies a link that opens at the heading or block under the cursor, giving the block an id when it has none: see [Permanent links](<./demo-vault/01 Permanent links.md>).
+- `Key every file in folder`, in a folder's File explorer menu and the Command Palette, gives a generated key to every file without one in that folder and the folders inside it, after asking: see [Permanent links](<./demo-vault/01 Permanent links.md>).
 - **Every file keyed automatically**, opt-in: turn on **Key every file automatically** and every file without a key gets one, when you turn it on, each time the vault loads, and as each new file is created: see [Settings](<./demo-vault/05 Settings.md>).
-- **Set key** adds a readable key in any script, such as `plan-2026`, as an alias that keeps older links working; **Remove key** asks before removing one: see [Permanent links](<./demo-vault/01 Permanent links.md>).
+- `Set key` adds a readable key in any script, such as `plan-2026`, as an alias that keeps older links working; `Remove key` asks before removing one: see [Permanent links](<./demo-vault/01 Permanent links.md>).
 - **Attachments** get keys too, kept in the plugin's readable `keys.json` because an attachment has no frontmatter: see [Permanent links](<./demo-vault/01 Permanent links.md>).
 - **Moves, renames and deletions** are followed: a moved file's link opens it at its new path, a deleted file's link says when it was deleted and where it last was, and a restored file gets its keys back: see [Moved and deleted files](<./demo-vault/02 Moved and deleted files.md>).
 - **Conflicts** are repaired safely: a copied note loses the duplicate key, a key edited by hand opens a dialog whose default keeps old links working, and a core `Note Composer` merge offers to move the merged note's keys: see [Key conflicts and manual edits](<./demo-vault/03 Key conflicts.md>).
 - **Keys as Obsidian aliases**, opt-in: turn on **Mirror keys into aliases** and every note key is also listed in `aliases`, so the Quick Switcher and link suggestions find a note by its key, without touching the aliases you wrote: see [Settings](<./demo-vault/05 Settings.md>).
 - **Moving to another vault**: tell the old vault where a file went, and its old links forward there: see [Moving between vaults](<./demo-vault/04 Moving between vaults.md>).
-- **Clickable https links**, opt-in: set **Redirector base URL** to a redirector you host, and **Copy permanent link** copies `<base>?vault=<vault>&key=<key>`, which chat apps and email clients keep clickable where they strip `obsidian://` links: see [Redirector](#redirector).
+- **Clickable https links**, opt-in: set **Redirector base URL** to a redirector you host, and `Copy permanent link` copies `<base>?vault=<vault>&key=<key>`, which chat apps and email clients keep clickable where they strip `obsidian://` links: see [Redirector](#redirector).
 
 Every setting is listed by its `data.json` key in [Settings](<./demo-vault/05 Settings.md>).
 
@@ -73,7 +73,7 @@ export default {
 };
 ```
 
-Then set **Redirector base URL** to its address, such as `https://links.example.com/open`. The base must be an `http` or `https` address without a `#`; when it is not, **Copy permanent link** copies the `obsidian://` link and says why. A base that already has a query gets the link's parameters appended with `&`. Keep the redirector at the same address for as long as the links you shared should work.
+Then set **Redirector base URL** to its address, such as `https://links.example.com/open`. The base must be an `http` or `https` address without a `#`; when it is not, `Copy permanent link` copies the `obsidian://` link and says why. A base that already has a query gets the link's parameters appended with `&`. Keep the redirector at the same address for as long as the links you shared should work.
 
 The idea and the shape of the setting come from `Vault Permalink Kit` (MIT, Copyright (c) 2024 Convex Works).
 
