@@ -6,7 +6,7 @@ A note keeps its keys in the `keys` frontmatter list, so the key travels with th
 
 ## Copy permanent link
 
-**`Permanent Links`: Copy permanent link** copies the link of the active file. A file with no key first gets a generated one: 12 random characters from `a-z0-9`, or a GUID without hyphens if you choose that shape in [Settings](<./05 Settings.md>). A file that already has keys reuses its first one, its primary key.
+`Permanent Links: Copy permanent link` copies the link of the active file. A file with no key first gets a generated one: 12 random characters from `a-z0-9`, or a GUID without hyphens if you choose that shape in [Settings](<./05 Settings.md>). A file that already has keys reuses its first one, its primary key.
 
 ```code-button
 ---
@@ -17,7 +17,7 @@ await require('/demoSetup.ts').copyNewNoteLink(app);
 
 Open `Materials/01 Permanent links/New note.md` now and its properties show the generated key in `keys`, with the same value in `keys-accepted` ([03 Key conflicts](<./03 Key conflicts.md>) explains that second list).
 
-Manual equivalent: create any note and run **`Permanent Links`: Copy permanent link** from the Command Palette, or right-click the note in the File explorer and choose it from the menu.
+Manual equivalent: create any note and run `Permanent Links: Copy permanent link` from the Command Palette, or right-click the note in the File explorer and choose it from the menu.
 
 `New note` is gitignored, so it stays out of your repository.
 
@@ -36,7 +36,7 @@ Manual equivalent: select `Project plan` and `floor-plan.svg` in `Materials/01 P
 
 Right-click a folder in the File explorer and choose **Key every file in folder**. It counts the files in that folder and the folders inside it that have no key, asks before it writes anything, and then gives each one a generated key: notes in their `keys` property, attachments in `keys.json`. Files that already have keys keep them. A notice says how many files were keyed, and names any file it could not key.
 
-Manual equivalent: right-click `Materials/01 Permanent links` and choose **Key every file in folder**, or run **`Permanent Links`: Key every file in folder** from the Command Palette, which works on the folder of the active file. To key every file in the vault, now and from then on, turn on **Key every file automatically** in [Settings](<./05 Settings.md>).
+Manual equivalent: right-click `Materials/01 Permanent links` and choose **Key every file in folder**, or run `Permanent Links: Key every file in folder` from the Command Palette, which works on the folder of the active file. To key every file in the vault, now and from then on, turn on **Key every file automatically** in [Settings](<./05 Settings.md>).
 
 ## Open a link to a heading or a block
 
@@ -62,7 +62,7 @@ A link to a key the vault does not know says so in a notice, rather than opening
 
 ## Copy a link to a heading or a block
 
-**`Permanent Links`: Copy permanent link to heading or block** copies a link that opens at the heading or block under the cursor. On a heading line it adds `&heading=<heading>`. In a paragraph, list item, table, quote or code block it adds `&block=<block id>`, reusing the block's id or giving it a new one: six random characters from `a-z0-9`, at the end of a paragraph or list item, and on a line of its own after any other block. A note with no key gets one first, as **Copy permanent link** does. Only the block at the cursor counts, even with a longer selection.
+`Permanent Links: Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor. On a heading line it adds `&heading=<heading>`. In a paragraph, list item, table, quote or code block it adds `&block=<block id>`, reusing the block's id or giving it a new one: six random characters from `a-z0-9`, at the end of a paragraph or list item, and on a line of its own after any other block. A note with no key gets one first, as **Copy permanent link** does. Only the block at the cursor counts, even with a longer selection.
 
 ```code-button
 ---
@@ -77,7 +77,7 @@ Manual equivalent: put the cursor in a heading or a paragraph and run the comman
 
 ## Set key
 
-**`Permanent Links`: Set key** asks for a readable key and adds it to the file as an alias. The keys the file already has keep working, so links already sent out do not break.
+`Permanent Links: Set key` asks for a readable key and adds it to the file as an alias. The keys the file already has keep working, so links already sent out do not break.
 
 ```code-button
 ---
@@ -88,13 +88,13 @@ await require('/demoSetup.ts').setProjectPlanKey(app);
 
 Type `plan-2026` and press Enter, then look at the note's `keys` list: `project-plan` stays first, and `plan-2026` is added after it.
 
-Manual equivalent: open the note and run **`Permanent Links`: Set key**.
+Manual equivalent: open the note and run `Permanent Links: Set key`.
 
 A typed key may use letters and digits of any script, `-` and `_`, from 1 to 64 characters. It is unique in the vault, compared without regard to case, so `Plan` and `plan` cannot belong to two files. The prompt explains why a key is refused.
 
 ## Remove key
 
-**`Permanent Links`: Remove key** removes one key from the file, after asking, because every link that uses it stops working. A file with several keys asks which one first.
+`Permanent Links: Remove key` removes one key from the file, after asking, because every link that uses it stops working. A file with several keys asks which one first.
 
 ```code-button
 ---
@@ -103,7 +103,7 @@ caption: Remove the key of New note
 await require('/demoSetup.ts').removeNewNoteKey(app);
 ```
 
-Manual equivalent: open a keyed note and run **`Permanent Links`: Remove key**.
+Manual equivalent: open a keyed note and run `Permanent Links: Remove key`.
 
 ## Attachments
 

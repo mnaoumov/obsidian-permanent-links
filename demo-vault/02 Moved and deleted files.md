@@ -55,7 +55,7 @@ Manual equivalent: delete [Old draft](<./Materials/02 Moved and deleted files/Ol
 
 ## List and purge deleted keys
 
-**`Permanent Links`: List and purge deleted keys** lists every deleted key with its last path and deletion time. Choosing one asks before forgetting it for good: old links then report an unknown key, and the key can be assigned again.
+`Permanent Links: List and purge deleted keys` lists every deleted key with its last path and deletion time. Choosing one asks before forgetting it for good: old links then report an unknown key, and the key can be assigned again.
 
 ```code-button
 ---
@@ -64,7 +64,7 @@ caption: List the deleted keys
 require('/demoSetup.ts').listDeletedKeys(app);
 ```
 
-Manual equivalent: run **`Permanent Links`: List and purge deleted keys** from the Command Palette.
+Manual equivalent: run `Permanent Links: List and purge deleted keys` from the Command Palette.
 
 ## A restored note
 

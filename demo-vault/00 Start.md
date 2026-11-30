@@ -15,9 +15,9 @@ caption: Copy and open the permanent link of Project plan
 await require('/demoSetup.ts').copyAndOpenProjectPlanLink(app);
 ```
 
-The button ran **`Permanent Links`: Copy permanent link** on [Project plan](<./Materials/01 Permanent links/Project plan.md>), showed the copied `obsidian://permanent-links?vault=...&key=project-plan` link in a notice, came back to this note, and opened the link. `Project plan` opened, found by its key rather than by its path.
+The button ran `Permanent Links: Copy permanent link` on [Project plan](<./Materials/01 Permanent links/Project plan.md>), showed the copied `obsidian://permanent-links?vault=...&key=project-plan` link in a notice, came back to this note, and opened the link. `Project plan` opened, found by its key rather than by its path.
 
-Every button in this vault also states its **manual equivalent**, so you learn the real steps rather than depending on the buttons. Here, the manual equivalent is to open the note, run **`Permanent Links`: Copy permanent link** from the Command Palette (`Ctrl+P` / `Cmd+P`), and paste the link into a browser's address bar.
+Every button in this vault also states its **manual equivalent**, so you learn the real steps rather than depending on the buttons. Here, the manual equivalent is to open the note, run `Permanent Links: Copy permanent link` from the Command Palette (`Ctrl+P` / `Cmd+P`), and paste the link into a browser's address bar.
 
 ## Features
 
