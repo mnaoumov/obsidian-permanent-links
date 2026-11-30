@@ -14,7 +14,7 @@ await app.workspace.openLinkText('Materials/04 Moving between vaults/Move exampl
 app.commands.executeCommandById('permanent-links:copy-permanent-link');
 ```
 
-Manual equivalent: open the example note and run **`Permanent Links`: Copy permanent link** from the Command Palette.
+Manual equivalent: open the example note and run `Permanent Links: Copy permanent link` from the Command Palette.
 
 ## Tell the old vault where it went
 
