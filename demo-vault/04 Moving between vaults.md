@@ -30,6 +30,6 @@ Vault registrations belong to each device. On a device where the destination is 
 
 ## Notes and attachments
 
-A moved note carries its frontmatter keys into the destination. An attachment carries no frontmatter: in the destination vault, run **Set key** on the attachment with its original key. Alternatively, the destination's optional **Resolve unique file names** setting can resolve that key when it equals the attachment's unique basename. Forwarding never writes into the other vault's store.
+A moved note carries its frontmatter keys into the destination. An attachment carries no frontmatter: in the destination vault, run `Set key` on the attachment with its original key. Alternatively, the destination's optional **Resolve unique file names** setting can resolve that key when it equals the attachment's unique basename. Forwarding never writes into the other vault's store.
 
 A file restored to its original path revives its local identity and clears that forwarding entry.

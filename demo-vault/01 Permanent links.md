@@ -62,7 +62,7 @@ A link to a key the vault does not know says so in a notice, rather than opening
 
 ## Copy a link to a heading or a block
 
-`Permanent Links: Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor. On a heading line it adds `&heading=<heading>`. In a paragraph, list item, table, quote or code block it adds `&block=<block id>`, reusing the block's id or giving it a new one: six random characters from `a-z0-9`, at the end of a paragraph or list item, and on a line of its own after any other block. A note with no key gets one first, as **Copy permanent link** does. Only the block at the cursor counts, even with a longer selection.
+`Permanent Links: Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor. On a heading line it adds `&heading=<heading>`. In a paragraph, list item, table, quote or code block it adds `&block=<block id>`, reusing the block's id or giving it a new one: six random characters from `a-z0-9`, at the end of a paragraph or list item, and on a line of its own after any other block. A note with no key gets one first, as `Copy permanent link` does. Only the block at the cursor counts, even with a longer selection.
 
 ```code-button
 ---
@@ -116,4 +116,4 @@ caption: Copy and open the permanent link of floor-plan.svg
 await require('/demoSetup.ts').copyAndOpenAttachmentLink(app);
 ```
 
-Manual equivalent: right-click `Materials/01 Permanent links/floor-plan.svg` in the File explorer, choose **Copy permanent link**, and paste the link into a browser's address bar. **Set key** and **Remove key** work on attachments too.
+Manual equivalent: right-click `Materials/01 Permanent links/floor-plan.svg` in the File explorer, choose **Copy permanent link**, and paste the link into a browser's address bar. `Set key` and `Remove key` work on attachments too.

@@ -41,7 +41,7 @@ At startup, existing notes are imported without a manual-edit dialog and keyed n
 
 When core `Note Composer` merges a keyed note into another note and removes the source, `Permanent Links` offers **Move keys**. This preserves all the source's external links as aliases of the target. The target's first key remains its primary key. An unkeyed source needs no offer.
 
-1. Create two notes, give each a key with **Set key**, and add another alias to the source if desired.
+1. Create two notes, give each a key with `Set key`, and add another alias to the source if desired.
 2. Open the source and run **Note composer: Merge current file with another file**, then select the target.
 3. Choose **Move keys** in **Preserve permanent links?** and inspect the target's `keys` list. Both original links now open the target.
 
