@@ -74,7 +74,7 @@ When you add a user-facing feature, add or update its note in the same change.
 Build `Advanced Metadata Cache` separately, then point the benchmark at its `dist/build` directory. The benchmark copies that build into an isolated test vault; it does not change that checkout. It creates 37,000 notes, with permanent keys on 100, and alternates six indexed and six fallback reloads. It checks identical stores and records elapsed time, vault walks and metadata reads.
 
 ```powershell
-$env:PERMANENT_LINKS_AMC_BUILD_PATH = 'F:/dev/projects/@obsidian/obsidian-advanced-metadata-cache/dist/build'
+$env:PERMANENT_LINKS_AMC_BUILD_PATH = 'F:/dev/@obsidian/obsidian-advanced-metadata-cache/dist/build'
 npm run build
 npm run test:integration:desktop:performance
 ```
