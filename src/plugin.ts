@@ -107,16 +107,20 @@ export class Plugin extends PluginBase {
       })
     );
     this.pluginSettingsComponent = settings;
+    const pluginSettingsTab = new PluginSettingsTab({ plugin: this, pluginSettingsComponent: settings });
     this.addChild(
       new PluginSettingsTabComponent({
+        commandHandlerComponent: this.commandHandlerComponent,
         plugin: this,
-        pluginSettingsTab: new PluginSettingsTab({ plugin: this, pluginSettingsComponent: settings })
+        pluginSettingsTab
       })
     );
     this.addChild(
-      new CallbackLayoutReadyComponent(this.app, () => {
+      new CallbackLayoutReadyComponent(this.app, async () => {
         this.keysReady = this.initializeKeys(settings);
-        return this.keysReady;
+        await this.keysReady;
+        // Obsidian keeps the rows it read as the tab was added, so the commands registered since then need a refresh.
+        pluginSettingsTab.refresh();
       })
     );
     this.registerObsidianProtocolHandler('permanent-links', (params) => {

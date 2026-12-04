@@ -19,6 +19,15 @@ Find them in Obsidian under **Settings → Community plugins → `Permanent Link
 - `shouldResolveUniqueFileNames`
   - shown as **Resolve unique file names**, off by default. When it is on, a link whose key the vault does not know opens the one file whose name, without its extension, matches the key, compared without regard to case. When several files share that name, the link lists them and opens none. A real key always wins over a file name.
 
+## Commands and menus
+
+The last section of the settings tab governs the entries the plugin adds to the editor, file and folder context menus. It is stored under `__obsidianLib.commandSwitches`:
+
+- `hiddenCommandIds`
+  - the commands taken out of the context menus. Empty by default. Turn a command's switch off to take its entry out, or click **Hide all** to take out every entry; **Reset** puts them back. A hidden command still runs from the Command Palette and its hotkeys.
+- `shouldAddCommandsToSubmenu`
+  - on or off. On by default: the entries are grouped in a submenu named after the plugin. Off: each entry is in the menu itself.
+
 ## Try it
 
 The link `obsidian://permanent-links?vault=<vault>&key=floor-plan` names a key nobody assigned. Open it with the setting off and the notice reports an unknown key:
