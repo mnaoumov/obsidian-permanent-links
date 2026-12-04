@@ -61,10 +61,10 @@ interface PluginInternals {
 
 const MANIFEST: PluginManifest = { author: 'test', description: 'test', id: 'permanent-links', minAppVersion: '1.14.4', name: 'Permanent Links', version: '0.0.0' };
 const STORE_SUFFIX = '/plugins/permanent-links/keys.json';
-// The folder test writes several files through the mock vault, which takes over 3 s on a loaded machine.
-const FOLDER_TEST_TIMEOUT_IN_MILLISECONDS = 30_000;
+// The tests write several files through the mock vault, which takes over 5 s on a loaded machine.
+const TEST_TIMEOUT_IN_MILLISECONDS = 30_000;
 
-async function createFixture(): Promise<PluginFixture> {
+async function createFixture(data?: unknown): Promise<PluginFixture> {
   const mockApp = App.createConfigured__();
   const app = mockApp.asOriginalType__();
   app.internalPlugins = castTo<typeof app.internalPlugins>({ getPluginById: () => null });
@@ -72,6 +72,9 @@ async function createFixture(): Promise<PluginFixture> {
   await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins`);
   await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins/permanent-links`);
   const plugin = new Plugin(app, MANIFEST);
+  if (data !== undefined) {
+    vi.spyOn(plugin, 'loadData').mockResolvedValue(data);
+  }
   const internals = castTo<PluginInternals>(plugin);
   const commands = vi.spyOn(plugin, 'addCommand');
   mockApp.workspace.setLayoutReady__();
@@ -87,7 +90,24 @@ function flattenMenuItems(menu: Menu): MenuItem[] {
   return menu.menuItems__.flatMap((item) => [item, ...(item.submenu ? flattenMenuItems(item.submenu) : [])]);
 }
 
-describe('plugin key commands', () => {
+function getFileMenuTitles(app: PluginFixture['app'], file: TFile): string[] {
+  const menu = Menu.create2__();
+  app.workspace.trigger('file-menu', menu, file, 'file-explorer');
+  return flattenMenuItems(menu).map((item) => typeof item.title__ === 'string' ? item.title__ : item.title__.textContent);
+}
+
+/**
+ * Waits for the last command the plugin registers, so every earlier one has its menu items.
+ *
+ * @param commands - The spy on the command registration.
+ */
+async function waitForLastCommand(commands: PluginFixture['commands']): Promise<void> {
+  await vi.waitFor(() => {
+    expect(commands.mock.calls.some(([command]) => command.id === 'manage-deleted-keys')).toBe(true);
+  });
+}
+
+describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
   it('trusts a moved-folder answer, forwards the triggering link and reuses persisted forwarding', async () => {
     const { api, app, file, internals, plugin } = await createFixture();
     await app.vault.createFolder('gone');
@@ -606,7 +626,47 @@ describe('plugin key commands', () => {
   });
 });
 
-describe('keying many files', () => {
+describe('command switches', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lists the context-menu commands in the settings tab once the keys are ready', async () => {
+    const addSettingTab = vi.spyOn(Plugin.prototype, 'addSettingTab');
+    const refresh = vi.spyOn(PluginSettingsTab.prototype, 'refresh');
+    const { plugin } = await createFixture();
+    await vi.waitFor(() => {
+      expect(refresh).toHaveBeenCalled();
+    });
+    const tab = ensureNonNullable(addSettingTab.mock.calls[0])[0];
+    const definitions = JSON.stringify(tab.getSettingDefinitions());
+    for (const name of ['Copy permanent link', 'Copy permanent link to heading or block', 'Key every file in folder', 'Remove key', 'Set key']) {
+      expect(definitions).toContain(name);
+    }
+    expect(definitions).not.toContain('List and purge deleted keys');
+    plugin.unload();
+  });
+
+  it('offers every key command in the menu of one file', async () => {
+    const { app, commands, file, plugin } = await createFixture();
+    await waitForLastCommand(commands);
+    const titles = getFileMenuTitles(app, file);
+    for (const name of ['Copy permanent link', 'Set key', 'Remove key']) {
+      expect(titles).toContain(name);
+    }
+    plugin.unload();
+  });
+
+  it('drops a hidden command from the file menu and keeps it in the palette', async () => {
+    const { app, commands, file, plugin } = await createFixture({ __obsidianLib: { commandSwitches: { hiddenCommandIds: ['set-key'] } } });
+    await waitForLastCommand(commands);
+    const titles = getFileMenuTitles(app, file);
+    expect(titles).toContain('Copy permanent link');
+    expect(titles).not.toContain('Set key');
+    expect(commands.mock.calls.some(([command]) => command.id === 'set-key')).toBe(true);
+    plugin.unload();
+  });
+});
+
+describe('keying many files', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('keys every unkeyed file in a folder from its context menu after confirmation', async () => {
@@ -646,7 +706,7 @@ describe('keying many files', () => {
     expect(confirm).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('1 file without one in the vault') as unknown }));
     expect(api.getKeys(file)).toHaveLength(1);
     plugin.unload();
-  }, FOLDER_TEST_TIMEOUT_IN_MILLISECONDS);
+  });
 
   it('keys every file when the setting is turned on, then every new file, resolving copied keys first', async () => {
     const { api, app, file, internals, plugin } = await createFixture();

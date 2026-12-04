@@ -40,6 +40,10 @@ export class KeyCommandHandler extends FileCommandHandler {
     return ensureNonNullable(this.filesAction)(files);
   }
 
+  protected override shouldAddToFileMenu(): boolean {
+    return true;
+  }
+
   protected override shouldAddToFilesMenu(_params: KeyCommandHandlerShouldAddToFilesMenuParams): boolean {
     return this.filesAction !== undefined;
   }
