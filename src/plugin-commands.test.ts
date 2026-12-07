@@ -68,6 +68,10 @@ async function createFixture(data?: unknown): Promise<PluginFixture> {
   const mockApp = App.createConfigured__();
   const app = mockApp.asOriginalType__();
   app.internalPlugins = castTo<typeof app.internalPlugins>({ getPluginById: () => null });
+  // The mocks do not provide `onCleanCache` yet; the mock vault has no pending indexing, so its cache is clean.
+  app.metadataCache.onCleanCache = (callback): void => {
+    callback();
+  };
   const file = await app.vault.create('note.md', 'Body\n');
   await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins`);
   await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins/permanent-links`);

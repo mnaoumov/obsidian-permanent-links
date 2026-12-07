@@ -14,7 +14,10 @@ import { CallbackLayoutReadyComponent } from '@mnaoumov/obsidian-lib/components/
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
 import { checkIsPlainObject } from '@mnaoumov/obsidian-lib/frontmatter';
-import { getCacheSafe } from '@mnaoumov/obsidian-lib/metadata-cache';
+import {
+  ensureMetadataCacheReady,
+  getCacheSafe
+} from '@mnaoumov/obsidian-lib/metadata-cache';
 import { confirm } from '@mnaoumov/obsidian-lib/modals/confirm';
 import { prompt } from '@mnaoumov/obsidian-lib/modals/prompt';
 import { selectItem } from '@mnaoumov/obsidian-lib/modals/select-item';
@@ -320,6 +323,8 @@ export class Plugin extends PluginBase {
   }
 
   private async keyEveryFile(service: KeyService): Promise<void> {
+    // Started from layout ready, so the walk waits for the metadata cache: keying a note writes its frontmatter.
+    await ensureMetadataCacheReady(this.app);
     const result = await this.keyPaths(this.app.vault.getFiles().map((file) => file.path), service);
     if (result.keyedCount > 0 || result.failedPaths.length > 0) {
       this.pluginNoticeComponent.showNotice(formatKeyFilesResult(result, 'the vault'));
