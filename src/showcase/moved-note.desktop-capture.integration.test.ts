@@ -142,7 +142,8 @@ beforeAll(async () => {
 
 describe('desktop demo film', () => {
   it('moved-note - copy a permanent link, move the note, open it by the link', async () => {
-    await resetNote();
+    const originalContent = await readOriginalContent();
+    await resetNote(originalContent);
 
     const film = await startFilm({ filmsFolder: FILMS_DIRECTORY, name: FILM_NAME, theme: 'dark' });
 
@@ -162,7 +163,7 @@ describe('desktop demo film', () => {
     await openLink();
     await film.shot(await shoot(), { caption: 'The same link still opens it', hold: 2.2 });
 
-    await resetNote();
+    await resetNote(originalContent);
     await film.shot(await shoot(), { caption: 'A note with a permanent key', hold: 0.5 });
 
     const manifest = await film.finish();
@@ -283,21 +284,44 @@ async function pressEnterAndWaitForNotice(): Promise<void> {
 }
 
 /**
+ * Reads the staged note's text before the film moves it, so {@link resetNote} can put it back.
+ *
+ * @returns The note's text.
+ */
+async function readOriginalContent(): Promise<string> {
+  return await evalInObsidian({
+    async callback({ app, originalPath }): Promise<string> {
+      const note = app.vault.getFileByPath(originalPath);
+      if (!note) {
+        throw new Error('The staged note is missing.');
+      }
+      return await app.vault.read(note);
+    },
+    input: { originalPath: ORIGINAL_PATH },
+    vaultPath: vaultPath()
+  });
+}
+
+/**
  * Puts the note back where it started, removes the folders the move made, and opens it in a fresh tab, with the
  * explorer as the first frame shows it.
  *
  * A fresh tab, with the others closed, leaves no lit back arrow in the view header, so the last frame equals the first.
+ *
+ * @param originalContent - The note's text before the film moved it.
  */
-async function resetNote(): Promise<void> {
+async function resetNote(originalContent: string): Promise<void> {
   await pollInObsidian({
-    input: { movedFolder: MOVED_FOLDER, movedPath: MOVED_PATH, originalPath: ORIGINAL_PATH },
+    input: { content: originalContent, movedFolder: MOVED_FOLDER, movedPath: MOVED_PATH, originalPath: ORIGINAL_PATH },
     poll({ app, originalPath }): boolean {
       return app.workspace.getActiveFile()?.path === originalPath && !!app.workspace.getMostRecentLeaf()?.view.containerEl.querySelector('.metadata-container');
     },
-    async start({ app, movedFolder, movedPath, originalPath }): Promise<void> {
+    async start({ app, content, movedFolder, movedPath, originalPath }): Promise<void> {
       const moved = app.vault.getFileByPath(movedPath);
       if (moved) {
         await app.fileManager.renameFile(moved, originalPath);
+        // The moves rewrite the note's relative link, which changes its character count in the status bar.
+        await app.vault.modify(moved, content);
       }
       const trips = app.vault.getFolderByPath(`${movedFolder}/Trips`);
       if (trips) {
