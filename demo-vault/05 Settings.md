@@ -11,7 +11,7 @@ Find them in Obsidian under **Settings → Community plugins → `Permanent Link
 - `keyPropertyName`
   - the frontmatter list a note keeps its keys in, shown as **Key property name**. Defaults to `keys`. The acceptance receipt beside it is named after it, `<keyPropertyName>-accepted`. Changing it needs a plugin reload, and does not move keys already stored under the old name.
 - `redirectorBaseUrl`
-  - shown as **Redirector base URL**, empty by default. When it holds an `http` or `https` address of a redirector you host, `Copy permanent link` copies `<base>?vault=<vault>&key=<key>` instead of the `obsidian://` link, so chat apps and email clients that strip custom links keep it clickable. The redirector must redirect to `obsidian://permanent-links` with every query parameter it received; the README's Redirector section has a ready one. An address that is not `http` or `https`, or that has a `#`, is ignored with a notice, and the `obsidian://` link is copied.
+  - shown as **Redirector base URL**, empty by default. When it holds an `http` or `https` address of a redirector you host, `Copy permanent link` copies `<base>?vault=<vault>&key=<key>` instead of the `obsidian://` link, so chat apps and email clients that strip custom links keep it clickable. The redirector must redirect to `obsidian://permanent-links` with every query parameter it received; the Redirector section below has a ready one. An address that is not `http` or `https`, or that has a `#`, is ignored with a notice, and the `obsidian://` link is copied.
 - `shouldKeyFilesAutomatically`
   - shown as **Key every file automatically**, off by default. When it is on, every file without a key gets a generated one: all of them at once when you turn it on and each time the vault loads, and every new file as it is created. Every note gets a `keys` property. A new note is keyed a second after it is created, so a template plugin can fill it first, and a copied note first loses the duplicate key, as [03 Key conflicts](<./03 Key conflicts.md>) describes, then gets a key of its own. A file whose key you removed with `Remove key` gets a new one the next time the vault loads. Turning it off removes no keys. To key one folder only, use `Key every file in folder` instead: see [01 Permanent links](<./01 Permanent links.md>).
 - `shouldMirrorKeysToAliases`
@@ -27,6 +27,23 @@ The last section of the settings tab governs the entries the plugin adds to the 
   - the commands taken out of the context menus. Empty by default. Turn a command's switch off to take its entry out, or click **Hide all** to take out every entry; **Reset** puts them back. A hidden command still runs from the Command Palette and its hotkeys.
 - `shouldAddCommandsToSubmenu`
   - on or off. On by default: the entries are grouped in a submenu named after the plugin. Off: each entry is in the menu itself.
+
+## Redirector
+
+**Redirector base URL** is empty by default, and the plugin never sends links through anyone else's domain: a permanent link that depends on a service you do not control is only as permanent as that service. To use it, host a redirector that answers every request with a redirect to `obsidian://permanent-links`, carrying the **whole query string** it received, so `vault`, `key`, `heading`, `block` and `openmode` all survive. For example, a `Cloudflare Workers` script:
+
+```js
+export default {
+  fetch(request) {
+    const { search } = new URL(request.url);
+    return new Response(null, { headers: { Location: `obsidian://permanent-links${search}` }, status: 302 });
+  }
+};
+```
+
+Then set **Redirector base URL** to its address, such as `https://links.example.com/open`. The base must be an `http` or `https` address without a `#`; when it is not, `Copy permanent link` copies the `obsidian://` link and says why. A base that already has a query gets the link's parameters appended with `&`. Keep the redirector at the same address for as long as the links you shared should work.
+
+The idea and the shape of the setting come from `Vault Permalink Kit` (MIT, Copyright (c) 2024 Convex Works).
 
 ## Try it
 
