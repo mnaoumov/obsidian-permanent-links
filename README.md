@@ -32,7 +32,7 @@ The documentation is an interactive demo vault, with buttons that copy, open, mo
 
 ### Permanent links
 
-A path is an address, not an identity. Obsidian updates every link inside the vault when a note moves, but it cannot update the `obsidian://open?file=...` links in bookmarks, emails, task trackers and other vaults. `Copy permanent link` gives the file a generated key if it has none and copies a link that carries the key; on several files selected in the File explorer it copies one Markdown list of links. `Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor, and `Set key` adds a readable key in any script, such as `plan-2026`.
+Obsidian updates every link inside the vault when a note moves, but not the `obsidian://open?file=...` links in bookmarks, emails, task trackers and other vaults. `Copy permanent link` gives the file a generated key if it has none and copies a link that carries the key; on several files selected in the File explorer it copies one Markdown list of links. `Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor, and `Set key` adds a readable key in any script, such as `plan-2026`.
 
 <!-- markdownlint-disable MD033 -->
 
