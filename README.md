@@ -11,7 +11,7 @@ Gives a note or an attachment a permanent key, and copies a link that opens it w
 <!-- markdownlint-enable MD033 -->
 
 - Links that survive moves and renames: `obsidian://permanent-links?vault=<vault>&key=<key>` names a key, not a path, so bookmarks, messages and other vaults keep working.
-- Keys only where you ask, for notes and attachments alike; a note keeps them in a property any tool can read.
+- Keys only where you ask, for notes and attachments alike; a note keeps them in its properties (the YAML frontmatter at the top of the note), which any tool can read.
 - Links to deleted files say so plainly, with when the file was deleted and where it last was.
 - Duplicated notes, keys edited by hand and core `Note Composer` merges are repaired without breaking old links.
 - Links to a heading or a block, and old links forwarded to the vault a file moved to.

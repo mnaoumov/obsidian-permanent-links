@@ -26,7 +26,7 @@ export class PluginSettingsTab extends PluginSettingsTabBase<PluginSettings> {
         }
       }),
       this.settingEx({
-        desc: 'Frontmatter list used for note keys. Changing this does not migrate existing properties. Reload the plugin after changing it.',
+        desc: 'List property (frontmatter) used for note keys. Changing this does not migrate existing properties. Reload the plugin after changing it.',
         name: 'Key property name',
         render: (setting) => {
           setting.addText((text) => {
