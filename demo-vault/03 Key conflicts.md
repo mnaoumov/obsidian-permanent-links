@@ -19,7 +19,7 @@ To try the warning, open the original note in Source mode and change its `keys` 
 
 ## Manual edit choices
 
-Changing or removing an existing key in frontmatter opens a warning with three choices:
+Changing or removing an existing key in the properties opens a warning with three choices:
 
 1. **Revert to A** restores the previous keys. Pressing Enter or closing the dialog also reverts.
 2. **Keep B, redirect A** accepts the new keys and retains the removed keys as aliases, preserving existing links.
@@ -29,7 +29,7 @@ Adding a first key or another alias needs no warning. Case-only changes and Unic
 
 ## Accepted changes across devices
 
-The plugin writes an acceptance receipt beside the keys: a list named `keys-accepted` with the default configuration, or `<keyPropertyName>-accepted` with a custom property. It updates the keys and receipt in the same frontmatter operation. Keep this property when syncing or copying notes.
+The plugin writes an acceptance receipt beside the keys: a list named `keys-accepted` with the default configuration, or `<keyPropertyName>-accepted` with a custom property. It updates the keys and receipt in the same properties write. Keep this property when syncing or copying notes.
 
 A manual edit to `keys` leaves the receipt unchanged, so removing an existing identity triggers the warning. An accepted change arriving through sync carries matching keys and receipt, so another device does not ask again. Duplicate ownership is checked independently, including when a copied note contains a receipt.
 

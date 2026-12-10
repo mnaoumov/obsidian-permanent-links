@@ -4,7 +4,7 @@ A permanent key keeps a link working when a file moves inside its vault. When a 
 
 ## Try a permanent link
 
-This button opens the [move example](<./Materials/04 Moving between vaults/Move example.md>) and runs Copy permanent link. Its key is already present in frontmatter, so you can move the note to a second vault with `Permanent Links` enabled and try the old link.
+This button opens the [move example](<./Materials/04 Moving between vaults/Move example.md>) and runs Copy permanent link. Its key is already present in its properties, so you can move the note to a second vault with `Permanent Links` enabled and try the old link.
 
 ```code-button
 ---
@@ -30,6 +30,6 @@ Vault registrations belong to each device. On a device where the destination is 
 
 ## Notes and attachments
 
-A moved note carries its frontmatter keys into the destination. An attachment carries no frontmatter: in the destination vault, run `Set key` on the attachment with its original key. Alternatively, the destination's optional **Resolve unique file names** setting can resolve that key when it equals the attachment's unique basename. Forwarding never writes into the other vault's store.
+A moved note carries the keys in its properties into the destination. An attachment carries no properties: in the destination vault, run `Set key` on the attachment with its original key. Alternatively, the destination's optional **Resolve unique file names** setting can resolve that key when it equals the attachment's unique basename. Forwarding never writes into the other vault's store.
 
 A file restored to its original path revives its local identity and clears that forwarding entry.

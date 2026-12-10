@@ -97,7 +97,7 @@ interface ElectronWindow extends Window {
 beforeAll(async () => {
   await applyObsidianTheme({ theme: 'dark', vaultPath: vaultPath() });
   await evalInObsidian({
-    async callback({ app, heightInPixels, lib: { waitUntil }, widthInPixels }): Promise<void> {
+    async callback({ app, heightInPixels, lib: { useVaultConfig, waitUntil }, widthInPixels }): Promise<void> {
       // The capture pins its viewport only for the length of a frame, so a window of any other size lays the explorer
       // Out twice: once when it is staged and again when it is shot.
       const RESIZE_SETTLE_DELAY_IN_MILLISECONDS = 500;
@@ -111,7 +111,8 @@ beforeAll(async () => {
       });
 
       // Each note opens with its own `# H1`, so the inline title would print every name twice.
-      app.vault.setConfig('showInlineTitle', false);
+      // Set through the harness rather than `vault.setConfig`, so a late `vault.reloadConfig` cannot undo it.
+      await useVaultConfig({ values: { showInlineTitle: false } });
       app.updateInlineTitleDisplay();
       app.workspace.rightSplit.collapse();
 
