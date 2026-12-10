@@ -2,7 +2,7 @@
 
 A permanent link looks like `obsidian://permanent-links?vault=<vault>&key=<key>`. It names the file by a key, not by a path, so it keeps working after the file moves. A file gets a key only when you ask for one: `Permanent Links` keys every file in a folder or in the vault only when you tell it to, as [Key every file in a folder](#key-every-file-in-a-folder) describes.
 
-A note keeps its keys in the `keys` frontmatter list, so the key travels with the note and a text search finds it. An attachment cannot carry frontmatter, so its keys live in the plugin's `keys.json`. Every command below works on the active file, and on any file from its context menu in the File explorer.
+A note keeps its keys in the `keys` list property, so the key travels with the note and a text search finds it. An attachment cannot carry properties, so its keys live in the plugin's `keys.json`. Every command below works on the active file, and on any file from its context menu in the File explorer.
 
 ## Copy permanent link
 
@@ -107,7 +107,7 @@ Manual equivalent: open a keyed note and run `Permanent Links: Remove key`.
 
 ## Attachments
 
-An attachment gets a key just like a note, but the key lives only in `keys.json`, because an attachment has no frontmatter to hold it. Its key is generated independently of its file name.
+An attachment gets a key just like a note, but the key lives only in `keys.json`, because an attachment has no properties to hold it. Its key is generated independently of its file name.
 
 ```code-button
 ---

@@ -9,7 +9,7 @@ Find them in Obsidian under **Settings → Community plugins → `Permanent Link
 - `keyFormat`
   - the shape of a key that `Copy permanent link` generates, shown as **Generated key format**. `short` (the default) is 12 random characters from `a-z0-9`; `guid` is a random GUID written without hyphens, 32 lowercase hexadecimal characters such as `3f2a9c0e8b1d4e6fa7c5b2d9e0f1a3b4`. It changes only keys generated from now on: existing keys keep working, and a key you type with `Set key` may take either shape whatever this says.
 - `keyPropertyName`
-  - the frontmatter list a note keeps its keys in, shown as **Key property name**. Defaults to `keys`. The acceptance receipt beside it is named after it, `<keyPropertyName>-accepted`. Changing it needs a plugin reload, and does not move keys already stored under the old name.
+  - the list property a note keeps its keys in, shown as **Key property name**. Defaults to `keys`. The acceptance receipt beside it is named after it, `<keyPropertyName>-accepted`. Changing it needs a plugin reload, and does not move keys already stored under the old name.
 - `redirectorBaseUrl`
   - shown as **Redirector base URL**, empty by default. When it holds an `http` or `https` address of a redirector you host, `Copy permanent link` copies `<base>?vault=<vault>&key=<key>` instead of the `obsidian://` link, so chat apps and email clients that strip custom links keep it clickable. The redirector must redirect to `obsidian://permanent-links` with every query parameter it received; the Redirector section below has a ready one. An address that is not `http` or `https`, or that has a `#`, is ignored with a notice, and the `obsidian://` link is copied.
 - `shouldKeyFilesAutomatically`
