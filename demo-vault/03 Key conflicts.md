@@ -1,6 +1,6 @@
 # Key conflicts and manual edits
 
-When a copied note claims another file's key, `Permanent Links` keeps the mapped owner, removes the duplicate claim from the copy, and shows a notice naming both files. Other keys, properties and the note body are preserved. A copy receives a generated key only when requested.
+When a copied note claims another file's key, `Permanent Links` keeps the mapped owner, removes the duplicate claim from the copy, and shows a notice naming both files. Other keys, the other properties (the YAML frontmatter at the top of the note) and the note body are preserved. A copy receives a generated key only when requested.
 
 ## Try it
 

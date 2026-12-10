@@ -4,7 +4,7 @@ A permanent key keeps a link working when a file moves inside its vault. When a 
 
 ## Try a permanent link
 
-This button opens the [move example](<./Materials/04 Moving between vaults/Move example.md>) and runs Copy permanent link. Its key is already present in its properties, so you can move the note to a second vault with `Permanent Links` enabled and try the old link.
+This button opens the [move example](<./Materials/04 Moving between vaults/Move example.md>) and runs Copy permanent link. Its key is already present in its properties (the YAML frontmatter at the top of the note), so you can move the note to a second vault with `Permanent Links` enabled and try the old link.
 
 ```code-button
 ---
