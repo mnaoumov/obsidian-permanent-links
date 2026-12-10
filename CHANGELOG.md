@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 1.2.0
+
+This release has 2 new features and 10 documentation changes. 11 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **settings:** link the update notice straight to the repository changelog
+- **settings:** add switches for the context-menu commands and restore the single-file menu entries
+
+### Documentation
+
+- say properties in user-facing text, with one gloss per page
+- name the current integration harness version in AGENTS.md
+- keep the Permanent links tour entry to three sentences
+- rewrite the README to the four-audience skeleton
+- build the documentation site from the demo vault
+- update the local build path example
+- **readme:** add the missing comma to the Debugging section
+- write the remaining command names as code
+- write command names as one code span
+- say the Open demo vault command is desktop-only
+
 ## 1.1.0
 
 This release has 4 new features, 1 fix and 6 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
