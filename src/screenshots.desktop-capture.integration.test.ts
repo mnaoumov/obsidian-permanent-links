@@ -90,7 +90,7 @@ beforeAll(async () => {
   await applyObsidianTheme({ theme: 'dark', vaultPath: vaultPath() });
   await evalInObsidian({
     async callback({ app, heightInPixels, lib, widthInPixels }): Promise<void> {
-      const { waitUntil } = lib;
+      const { useVaultConfig, waitUntil } = lib;
 
       /*
        * The capture pins its viewport only for the length of the frame, so a window of any other size lays the
@@ -112,7 +112,9 @@ beforeAll(async () => {
       });
 
       // Each note opens with its own `# H1`, so the inline title would print every name twice.
-      app.vault.setConfig('showInlineTitle', false);
+      // Set through the harness rather than `vault.setConfig`, so a late `vault.reloadConfig` cannot undo it.
+      await useVaultConfig({ values: { showInlineTitle: false } });
+      app.updateInlineTitleDisplay();
       // No frame is about the right sidebar.
       app.workspace.rightSplit.collapse();
     },
