@@ -68,7 +68,9 @@ async function createFixture(data?: unknown): Promise<PluginFixture> {
   const mockApp = App.createConfigured__();
   const app = mockApp.asOriginalType__();
   app.internalPlugins = castTo<typeof app.internalPlugins>({ getPluginById: () => null });
-  // The mocks do not provide `onCleanCache` yet; the mock vault has no pending indexing, so its cache is clean.
+  // The mocks do not provide `initialized`, `isCacheClean` or `onCleanCache` yet; the mock vault has no pending indexing, so its cache is ready and clean.
+  app.metadataCache.initialized = true;
+  app.metadataCache.isCacheClean = (): boolean => true;
   app.metadataCache.onCleanCache = (callback): void => {
     callback();
   };
