@@ -858,6 +858,119 @@ describe('copy permanent link to heading or block', () => {
     plugin.unload();
   });
 });
+const TIMEOUT_MESSAGE = 'File system operation timed out';
+
+function getLoadFailureNotice(notice: TimedOutStoreFixture['notice']): DocumentFragment {
+  const fragment = notice.mock.lastCall?.[0];
+  if (!(fragment instanceof DocumentFragment)) {
+    throw new TypeError('Expected the load failure notice.');
+  }
+  return fragment;
+}
+
+function hasCopyCommand(commands: TimedOutStoreFixture['commands']): boolean {
+  return commands.mock.calls.some(([command]) => command.id === 'copy-permanent-link');
+}
+
+/**
+ * Starts the plugin on a vault whose key store holds one attachment's key, with the store's reads timing out
+ * `failedReadCount` times, the way Obsidian's own file-system queue fails on a busy vault.
+ *
+ * @param failedReadCount - How many reads of `keys.json` fail before one succeeds.
+ * @returns The started plugin, before its keys have loaded.
+ */
+async function startWithTimedOutStore(failedReadCount: number): Promise<TimedOutStoreFixture> {
+  const mockApp = App.createConfigured__();
+  const app = mockApp.asOriginalType__();
+  app.internalPlugins = castTo<typeof app.internalPlugins>({ getPluginById: () => null });
+  app.metadataCache.initialized = true;
+  app.metadataCache.isCacheClean = (): boolean => true;
+  app.metadataCache.onCleanCache = (callback): void => {
+    callback();
+  };
+  const attachment = await app.vault.create('report.pdf', 'data');
+  await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins`);
+  await app.vault.adapter.mkdir(`${app.vault.configDir}/plugins/permanent-links`);
+  await app.vault.adapter.write(`${app.vault.configDir}${STORE_SUFFIX}`, JSON.stringify([{ key: 'report', path: 'report.pdf' }]));
+  let remainingFailures = failedReadCount;
+  const read = app.vault.adapter.read.bind(app.vault.adapter);
+  vi.spyOn(app.vault.adapter, 'read').mockImplementation(async (path) => {
+    if (path.endsWith(STORE_SUFFIX) && remainingFailures > 0) {
+      remainingFailures--;
+      throw new Error(TIMEOUT_MESSAGE);
+    }
+    return await read(path);
+  });
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  // Kept out of the DOM, so the fragment still holds its text and its Retry button.
+  const notice = vi.spyOn(PluginNoticeComponent.prototype, 'showNotice').mockImplementation(() => castTo<ReturnType<PluginNoticeComponent['showNotice']>>({}));
+  const plugin = new Plugin(app, MANIFEST);
+  const commands = vi.spyOn(plugin, 'addCommand');
+  mockApp.workspace.setLayoutReady__();
+  await plugin.onload();
+  await vi.waitFor(() => {
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+  return { app, attachment, commands, errors, internals: castTo<PluginInternals>(plugin), mockApp, notice, plugin };
+}
+
+describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('holds vault events while a timed-out load waits for Retry, then replays them', async () => {
+    const { app, attachment, commands, errors, internals, notice, plugin } = await startWithTimedOutStore(1);
+    expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: TIMEOUT_MESSAGE }));
+    const fragment = getLoadFailureNotice(notice);
+    expect(notice).toHaveBeenLastCalledWith(fragment, { isPermanent: true });
+    expect(fragment.textContent).toContain(`Could not load the permanent keys: Error: ${TIMEOUT_MESSAGE}.`);
+    expect(hasCopyCommand(commands)).toBe(false);
+    // The attachment's key lives only in keys.json, so this rename is lost unless the event is held.
+    await app.vault.rename(attachment, 'renamed.pdf');
+    const created = await app.vault.create('created.md', 'Body');
+    await app.fileManager.trashFile(created);
+    expect(errors).toHaveBeenCalledTimes(1);
+    // The replayed rename's own store write fails once: it is reported, and the replay carries on.
+    const write = app.vault.adapter.write.bind(app.vault.adapter);
+    let shouldFailRenameWrite = true;
+    vi.spyOn(app.vault.adapter, 'write').mockImplementation(async (path, data) => {
+      if (shouldFailRenameWrite && path.endsWith(STORE_SUFFIX) && data.includes('renamed.pdf')) {
+        shouldFailRenameWrite = false;
+        throw new Error('rename write failed');
+      }
+      await write(path, data);
+    });
+    fragment.querySelector('button')?.click();
+    await vi.waitFor(() => {
+      expect(hasCopyCommand(commands)).toBe(true);
+    });
+    const api = ensureNonNullable(internals.getPluginApis()[0]).api;
+    expect(api.resolve('report')).toBe(attachment);
+    expect(attachment.path).toBe('renamed.pdf');
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'rename write failed' }));
+    plugin.unload();
+  });
+
+  it('reports each failed attempt once and never rethrows from the events that arrive meanwhile', async () => {
+    const { app, attachment, commands, errors, internals, mockApp, notice, plugin } = await startWithTimedOutStore(Infinity);
+    await app.vault.rename(attachment, 'renamed.pdf');
+    mockApp.metadataCache.trigger('changed', attachment, '', {});
+    await app.fileManager.trashFile(attachment);
+    await app.vault.create('created.md', 'Body');
+    expect(errors).toHaveBeenCalledTimes(1);
+    // Opening a link retries the load; a retry that fails again is reported like the first attempt.
+    await internals.openPermanentLink({ key: 'report' }, internals.pluginSettingsComponent);
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors.mock.calls.every(([error]) => error instanceof Error && error.message === TIMEOUT_MESSAGE)).toBe(true);
+    expect(getLoadFailureNotice(notice).textContent).toContain('permanent links do not open');
+    expect(hasCopyCommand(commands)).toBe(false);
+    expect(() => internals.getKeyService()).toThrow('not ready');
+    plugin.unload();
+  });
+});
+
 interface PluginFixture {
   readonly api: PermanentLinksApi;
   readonly app: import('obsidian').App;
@@ -865,6 +978,17 @@ interface PluginFixture {
   readonly file: TFile;
   readonly internals: PluginInternals;
   readonly mockApp: App;
+  readonly plugin: Plugin;
+}
+
+interface TimedOutStoreFixture {
+  readonly app: import('obsidian').App;
+  readonly attachment: TFile;
+  readonly commands: import('vitest').MockInstance<Plugin['addCommand']>;
+  readonly errors: import('vitest').MockInstance<typeof console.error>;
+  readonly internals: PluginInternals;
+  readonly mockApp: App;
+  readonly notice: import('vitest').MockInstance<PluginNoticeComponent['showNotice']>;
   readonly plugin: Plugin;
 }
 

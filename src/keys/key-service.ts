@@ -107,6 +107,10 @@ export class KeyService {
   }
 
   public async load(): Promise<void> {
+    // A retry after a failed load starts over, so the keys a half-finished attempt read are not reported as duplicates.
+    this.isLoaded = false;
+    this.entries.clear();
+    this.noteWrites.clear();
     const raw = await this.params.readStore();
     if (raw !== null) {
       if (!Array.isArray(raw)) {
