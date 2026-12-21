@@ -1,7 +1,7 @@
 {
   "author": "mnaoumov",
   "authorUrl": "https://github.com/mnaoumov/",
-  "description": "Give a note or an attachment a permanent key on request, and open it through a link that keeps working wherever the file moves.",
+  "description": "Gives a note or an attachment a permanent key, and copies a link that opens it wherever it has moved since.",
   "fundingUrl": "https://www.buymeacoffee.com/mnaoumov",
   "id": "permanent-links",
   "isDesktopOnly": false,
