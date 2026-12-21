@@ -289,6 +289,17 @@ describe('KeyService', () => {
     expect(writeStore).not.toHaveBeenCalled();
   });
 
+  it('loads again from scratch after an attempt that failed halfway', async () => {
+    const { files, service, writeStore } = createService([{ key: 'report', path: 'report.pdf' }, { key: 'stale', path: 'note.md' }]);
+    files.set('note.md', ['note']);
+    writeStore.mockRejectedValueOnce(new Error('File system operation timed out'));
+    await expect(service.load()).rejects.toThrow('timed out');
+    await service.load();
+    expect(service.getKeys('report.pdf')).toEqual(['report']);
+    expect(service.getKeys('note.md')).toEqual(['note']);
+    expect(service.lookup('stale')).toBeNull();
+  });
+
   it('refuses duplicate identities in a stored list', async () => {
     const { service } = createService([{ key: 'a', path: 'report.pdf' }, { key: 'A', path: 'else.pdf' }]);
     await expect(service.load()).rejects.toThrow('Duplicate key');

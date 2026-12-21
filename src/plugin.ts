@@ -50,6 +50,7 @@ import { KeyCommandHandler } from './keys/key-command-handler.ts';
 import { resolveKeyEdit } from './keys/key-edit-modal.ts';
 import { KeyFolderCommandHandler } from './keys/key-folder-command-handler.ts';
 import { KeyForwarder } from './keys/key-forwarder.ts';
+import { KeyLoader } from './keys/key-loader.ts';
 import { KeyService } from './keys/key-service.ts';
 import { generateKey } from './keys/key.ts';
 import { formatLinkList } from './keys/link-list.ts';
@@ -84,9 +85,11 @@ interface LinkSubpath {
 }
 
 export class Plugin extends PluginBase {
+  private keyLoader?: KeyLoader;
   private keyService?: KeyService;
   private keysReady?: Promise<void>;
   private readonly newNoteSettleInMilliseconds = NEW_NOTE_SETTLE_IN_MILLISECONDS;
+  private pluginSettingsTab?: PluginSettingsTab;
 
   protected override getPluginApis(): PluginApiDeclaration[] {
     const api: PermanentLinksApi = {
@@ -111,6 +114,7 @@ export class Plugin extends PluginBase {
     );
     this.pluginSettingsComponent = settings;
     const pluginSettingsTab = new PluginSettingsTab({ plugin: this, pluginSettingsComponent: settings });
+    this.pluginSettingsTab = pluginSettingsTab;
     this.addChild(
       new PluginSettingsTabComponent({
         commandHandlerComponent: this.commandHandlerComponent,
@@ -123,8 +127,6 @@ export class Plugin extends PluginBase {
       new CallbackLayoutReadyComponent(this.app, async () => {
         this.keysReady = this.initializeKeys(settings);
         await this.keysReady;
-        // Obsidian keeps the rows it read as the tab was added, so the commands registered since then need a refresh.
-        pluginSettingsTab.refresh();
       })
     );
     this.registerObsidianProtocolHandler('permanent-links', (params) => {
@@ -263,64 +265,39 @@ export class Plugin extends PluginBase {
       },
       writeStore: (entries): Promise<void> => this.app.vault.adapter.write(storePath, JSON.stringify(entries, null, JSON_INDENT))
     });
-    const loading = service.load();
+    const loader = new KeyLoader({
+      onFailed: (error): void => {
+        this.showKeyLoadFailure(error, loader);
+      },
+      onLoaded: (): Promise<void> => this.onKeysLoaded(service, settings),
+      reportError: (error): void => {
+        console.error(error);
+      },
+      runLoad: (): Promise<void> => service.load()
+    });
+    this.keyLoader = loader;
     // Subscribe before the first read finishes, so startup indexing cannot fall between the snapshot and the listeners.
+    // The loader holds the events until the keys load, and replays them then, so a failed load loses none of them.
     this.registerEvent(this.app.metadataCache.on('changed', (file) => {
-      invokeAsyncSafely(async () => {
-        await loading;
-        await service.reconcile([file.path]);
-      });
+      invokeAsyncSafely(() => loader.handle(() => service.reconcile([file.path])));
     }));
     this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
-      invokeAsyncSafely(async () => {
-        await loading;
-        await service.rename(oldPath, file.path);
-      });
+      invokeAsyncSafely(() => loader.handle(() => service.rename(oldPath, file.path)));
     }));
     this.registerEvent(this.app.vault.on('delete', (file) => {
-      invokeAsyncSafely(async () => {
-        await loading;
-        await service.deletePath(file.path);
-      });
+      invokeAsyncSafely(() => loader.handle(() => service.deletePath(file.path)));
     }));
     this.registerEvent(this.app.vault.on('create', (file) => {
-      invokeAsyncSafely(async () => {
-        await loading;
-        await service.revivePath(file.path);
-        if (settings.settings.shouldKeyFilesAutomatically) {
-          await this.keyNewFile(file.path, service);
-        }
-      });
+      invokeAsyncSafely(() =>
+        loader.handle(async () => {
+          await service.revivePath(file.path);
+          if (settings.settings.shouldKeyFilesAutomatically) {
+            await this.keyNewFile(file.path, service);
+          }
+        })
+      );
     }));
-    await loading;
-    this.keyService = service;
-    registerAsyncEvent(
-      this,
-      settings.on('saveSettings', (newState, oldState) => {
-        if (newState.effectiveValues.shouldKeyFilesAutomatically && !oldState.effectiveValues.shouldKeyFilesAutomatically) {
-          invokeAsyncSafely(() => this.keyEveryFile(service));
-        }
-      })
-    );
-    if (settings.settings.shouldKeyFilesAutomatically) {
-      // Not awaited: links must open while a large vault is still being keyed. The service serializes the writes.
-      invokeAsyncSafely(() => this.keyEveryFile(service));
-    }
-    this.addChild(new NoteComposerComponent(this.app, service));
-    await this.commandHandlerComponent.registerCommandHandlers(() => [
-      new KeyCommandHandler({
-        execute: (file): Promise<void> => this.copyLink(file, settings),
-        executeFiles: (files): Promise<void> => this.copyLinks(files, settings),
-        icon: 'link',
-        id: 'copy-permanent-link',
-        name: 'Copy permanent link'
-      }),
-      new KeyCommandHandler({ execute: (file): Promise<void> => this.setKey(file), icon: 'key', id: 'set-key', name: 'Set key' }),
-      new KeyCommandHandler({ execute: (file): Promise<void> => this.removeKey(file), icon: 'unlink', id: 'remove-key', name: 'Remove key' }),
-      new KeyFolderCommandHandler((folder): Promise<void> => this.keyFolder(folder)),
-      new SubpathLinkCommandHandler((editor, context, file): Promise<void> => this.copySubpathLink(editor, context, file, settings)),
-      new TombstoneCommandHandler(() => this.manageTombstones())
-    ]);
+    await loader.load();
   }
 
   private async keyEveryFile(service: KeyService): Promise<void> {
@@ -401,12 +378,49 @@ export class Plugin extends PluginBase {
     }
   }
 
+  private async onKeysLoaded(service: KeyService, settings: PluginSettingsComponent): Promise<void> {
+    this.keyService = service;
+    registerAsyncEvent(
+      this,
+      settings.on('saveSettings', (newState, oldState) => {
+        if (newState.effectiveValues.shouldKeyFilesAutomatically && !oldState.effectiveValues.shouldKeyFilesAutomatically) {
+          invokeAsyncSafely(() => this.keyEveryFile(service));
+        }
+      })
+    );
+    if (settings.settings.shouldKeyFilesAutomatically) {
+      // Not awaited: links must open while a large vault is still being keyed. The service serializes the writes.
+      invokeAsyncSafely(() => this.keyEveryFile(service));
+    }
+    this.addChild(new NoteComposerComponent(this.app, service));
+    await this.commandHandlerComponent.registerCommandHandlers(() => [
+      new KeyCommandHandler({
+        execute: (file): Promise<void> => this.copyLink(file, settings),
+        executeFiles: (files): Promise<void> => this.copyLinks(files, settings),
+        icon: 'link',
+        id: 'copy-permanent-link',
+        name: 'Copy permanent link'
+      }),
+      new KeyCommandHandler({ execute: (file): Promise<void> => this.setKey(file), icon: 'key', id: 'set-key', name: 'Set key' }),
+      new KeyCommandHandler({ execute: (file): Promise<void> => this.removeKey(file), icon: 'unlink', id: 'remove-key', name: 'Remove key' }),
+      new KeyFolderCommandHandler((folder): Promise<void> => this.keyFolder(folder)),
+      new SubpathLinkCommandHandler((editor, context, file): Promise<void> => this.copySubpathLink(editor, context, file, settings)),
+      new TombstoneCommandHandler(() => this.manageTombstones())
+    ]);
+    // Obsidian keeps the rows it read as the tab was added, so the commands registered since then need a refresh.
+    ensureNonNullable(this.pluginSettingsTab).refresh();
+  }
+
   private async openPermanentLink(params: Partial<ObsidianProtocolData>, settings: PluginSettingsComponent): Promise<void> {
     if (!this.keysReady) {
       this.addChild(new CallbackLayoutReadyComponent(this.app, () => this.openPermanentLink(params, settings)));
       return;
     }
     await this.keysReady;
+    // A link opened after a failed load retries it; a retry that fails again shows its notice once more.
+    if (!await ensureNonNullable(this.keyLoader).load()) {
+      return;
+    }
     const service = this.getKeyService();
     const resolver = new LinkResolver({
       deleted: (message, path): void => {
@@ -568,6 +582,22 @@ export class Plugin extends PluginBase {
         await activeWindow.navigator.clipboard.writeText(link);
         this.pluginNoticeComponent.showNotice('New permanent link copied.');
       });
+    });
+    fragment.append(button);
+    this.pluginNoticeComponent.showNotice(fragment, { isPermanent: true });
+  }
+
+  private showKeyLoadFailure(error: unknown, loader: KeyLoader): void {
+    console.error(error);
+    const fragment = createFragment();
+    fragment.append(
+      `Could not load the permanent keys: ${String(error)}. Until they load, permanent links do not open, the key commands are unavailable, and file changes are held to be applied after the load.`,
+      ' '
+    );
+    const button = createEl('button');
+    button.textContent = 'Retry';
+    button.addEventListener('click', () => {
+      invokeAsyncSafely(() => loader.load());
     });
     fragment.append(button);
     this.pluginNoticeComponent.showNotice(fragment, { isPermanent: true });
