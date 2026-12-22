@@ -28,7 +28,7 @@ This release has 4 new features, 1 fix and 6 documentation changes. 9 maintenanc
 
 ### New
 
-- (Toggleable) Automatic Permanent-Linking (#1)
+- (Toggleable) Automatic Permanent-Linking ([#1](https://github.com/mnaoumov/obsidian-permanent-links/issues/1))
 - copy permanent links of several files selected in the File explorer
 - copy a permanent link to the heading or block at the cursor
 - add an opt-in redirector base URL for copied permanent links
