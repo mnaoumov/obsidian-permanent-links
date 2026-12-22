@@ -5,6 +5,7 @@ import type {
 } from 'obsidian';
 
 import { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
+import { FILE_SYSTEM_TIMEOUT_MESSAGE } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { confirm } from '@mnaoumov/obsidian-lib/modals/confirm';
 import { prompt } from '@mnaoumov/obsidian-lib/modals/prompt';
 import { selectItem } from '@mnaoumov/obsidian-lib/modals/select-item';
@@ -858,7 +859,8 @@ describe('copy permanent link to heading or block', () => {
     plugin.unload();
   });
 });
-const TIMEOUT_MESSAGE = 'File system operation timed out';
+// A failure that is not Obsidian's file-system timeout, so the store read is not retried and the load fails at once.
+const LOAD_FAILURE_MESSAGE = 'EBUSY: resource busy or locked';
 
 function getLoadFailureNotice(notice: TimedOutStoreFixture['notice']): DocumentFragment {
   const fragment = notice.mock.lastCall?.[0];
@@ -873,13 +875,14 @@ function hasCopyCommand(commands: TimedOutStoreFixture['commands']): boolean {
 }
 
 /**
- * Starts the plugin on a vault whose key store holds one attachment's key, with the store's reads timing out
- * `failedReadCount` times, the way Obsidian's own file-system queue fails on a busy vault.
+ * Starts the plugin on a vault whose key store holds one attachment's key, with the store's reads failing
+ * `failedReadCount` times.
  *
  * @param failedReadCount - How many reads of `keys.json` fail before one succeeds.
+ * @param message - The message each failed read throws.
  * @returns The started plugin, before its keys have loaded.
  */
-async function startWithTimedOutStore(failedReadCount: number): Promise<TimedOutStoreFixture> {
+async function startWithFailingStore(failedReadCount: number, message: string): Promise<TimedOutStoreFixture> {
   const mockApp = App.createConfigured__();
   const app = mockApp.asOriginalType__();
   app.internalPlugins = castTo<typeof app.internalPlugins>({ getPluginById: () => null });
@@ -897,21 +900,33 @@ async function startWithTimedOutStore(failedReadCount: number): Promise<TimedOut
   vi.spyOn(app.vault.adapter, 'read').mockImplementation(async (path) => {
     if (path.endsWith(STORE_SUFFIX) && remainingFailures > 0) {
       remainingFailures--;
-      throw new Error(TIMEOUT_MESSAGE);
+      throw new Error(message);
     }
     return await read(path);
   });
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   // Kept out of the DOM, so the fragment still holds its text and its Retry button.
   const notice = vi.spyOn(PluginNoticeComponent.prototype, 'showNotice').mockImplementation(() => castTo<ReturnType<PluginNoticeComponent['showNotice']>>({}));
   const plugin = new Plugin(app, MANIFEST);
   const commands = vi.spyOn(plugin, 'addCommand');
   mockApp.workspace.setLayoutReady__();
   await plugin.onload();
+  return { app, attachment, commands, errors, internals: castTo<PluginInternals>(plugin), mockApp, notice, plugin, warnings };
+}
+
+/**
+ * Starts the plugin with a key store whose reads fail `failedReadCount` times, and waits for the failed load's report.
+ *
+ * @param failedReadCount - How many reads of `keys.json` fail before one succeeds.
+ * @returns The started plugin, before its keys have loaded.
+ */
+async function startWithTimedOutStore(failedReadCount: number): Promise<TimedOutStoreFixture> {
+  const fixture = await startWithFailingStore(failedReadCount, LOAD_FAILURE_MESSAGE);
   await vi.waitFor(() => {
-    expect(errors).toHaveBeenCalledTimes(1);
+    expect(fixture.errors).toHaveBeenCalledTimes(1);
   });
-  return { app, attachment, commands, errors, internals: castTo<PluginInternals>(plugin), mockApp, notice, plugin };
+  return fixture;
 }
 
 describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
@@ -919,12 +934,39 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
     vi.restoreAllMocks();
   });
 
-  it('holds vault events while a timed-out load waits for Retry, then replays them', async () => {
+  it('retries a store read and write that time out once, with no notice and no error', async () => {
+    const { app, attachment, commands, errors, internals, notice, plugin, warnings } = await startWithFailingStore(1, FILE_SYSTEM_TIMEOUT_MESSAGE);
+    await vi.waitFor(() => {
+      expect(hasCopyCommand(commands)).toBe(true);
+    });
+    const api = ensureNonNullable(internals.getPluginApis()[0]).api;
+    expect(api.resolve('report')).toBe(attachment);
+    const write = app.vault.adapter.write.bind(app.vault.adapter);
+    let shouldTimeout = true;
+    const writeSpy = vi.spyOn(app.vault.adapter, 'write').mockImplementation(async (path, data) => {
+      if (shouldTimeout && path.endsWith(STORE_SUFFIX)) {
+        shouldTimeout = false;
+        throw new Error(FILE_SYSTEM_TIMEOUT_MESSAGE);
+      }
+      await write(path, data);
+    });
+    await app.vault.rename(attachment, 'renamed.pdf');
+    await vi.waitFor(async () => {
+      expect(JSON.parse(await app.vault.adapter.read(app.vault.configDir + STORE_SUFFIX))).toEqual([{ key: 'report', path: 'renamed.pdf' }]);
+    });
+    expect(writeSpy.mock.calls.filter(([path]) => path.endsWith(STORE_SUFFIX))).toHaveLength(2);
+    expect(notice).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    expect(warnings).toHaveBeenCalledTimes(2);
+    plugin.unload();
+  });
+
+  it('holds vault events while a failed load waits for Retry, then replays them', async () => {
     const { app, attachment, commands, errors, internals, notice, plugin } = await startWithTimedOutStore(1);
-    expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: TIMEOUT_MESSAGE }));
+    expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: LOAD_FAILURE_MESSAGE }));
     const fragment = getLoadFailureNotice(notice);
     expect(notice).toHaveBeenLastCalledWith(fragment, { isPermanent: true });
-    expect(fragment.textContent).toContain(`Could not load the permanent keys: Error: ${TIMEOUT_MESSAGE}.`);
+    expect(fragment.textContent).toContain(`Could not load the permanent keys: Error: ${LOAD_FAILURE_MESSAGE}.`);
     expect(hasCopyCommand(commands)).toBe(false);
     // The attachment's key lives only in keys.json, so this rename is lost unless the event is held.
     await app.vault.rename(attachment, 'renamed.pdf');
@@ -963,7 +1005,7 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
     // Opening a link retries the load; a retry that fails again is reported like the first attempt.
     await internals.openPermanentLink({ key: 'report' }, internals.pluginSettingsComponent);
     expect(errors).toHaveBeenCalledTimes(2);
-    expect(errors.mock.calls.every(([error]) => error instanceof Error && error.message === TIMEOUT_MESSAGE)).toBe(true);
+    expect(errors.mock.calls.every(([error]) => error instanceof Error && error.message === LOAD_FAILURE_MESSAGE)).toBe(true);
     expect(getLoadFailureNotice(notice).textContent).toContain('permanent links do not open');
     expect(hasCopyCommand(commands)).toBe(false);
     expect(() => internals.getKeyService()).toThrow('not ready');
@@ -990,6 +1032,7 @@ interface TimedOutStoreFixture {
   readonly mockApp: App;
   readonly notice: import('vitest').MockInstance<PluginNoticeComponent['showNotice']>;
   readonly plugin: Plugin;
+  readonly warnings: import('vitest').MockInstance<typeof console.warn>;
 }
 
 function appRead(file: TFile, plugin: Plugin): Promise<string> {

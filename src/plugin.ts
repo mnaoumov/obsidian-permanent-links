@@ -13,6 +13,7 @@ import { registerAsyncEvent } from '@mnaoumov/obsidian-lib/components/async-even
 import { CallbackLayoutReadyComponent } from '@mnaoumov/obsidian-lib/components/layout-ready-component';
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
+import { retryOnFileSystemTimeout } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { checkIsPlainObject } from '@mnaoumov/obsidian-lib/frontmatter';
 import {
   ensureMetadataCacheReady,
@@ -242,10 +243,13 @@ export class Plugin extends PluginBase {
       },
       readNoteKeys: (path): unknown => this.app.metadataCache.getFileCache(this.requireFile(path))?.frontmatter?.[propertyName] as unknown,
       readNoteReceipt: (path): unknown => this.app.metadataCache.getFileCache(this.requireFile(path))?.frontmatter?.[`${propertyName}-accepted`] as unknown,
-      readStore: async (): Promise<unknown> =>
-        await this.app.vault.adapter.exists(storePath)
-          ? JSON.parse(await this.app.vault.adapter.read(storePath)) as unknown
-          : null,
+      readStore: async (): Promise<unknown> => {
+        const text = await retryOnFileSystemTimeout({
+          operationFunction: async (): Promise<null | string> => await this.app.vault.adapter.exists(storePath) ? await this.app.vault.adapter.read(storePath) : null,
+          operationName: `Reading ${storePath}`
+        });
+        return text === null ? null : JSON.parse(text) as unknown;
+      },
       resolveKeyEdit: (path, previous, next): Promise<'keep' | 'redirect' | 'revert'> => resolveKeyEdit(this.app, path, previous, next),
       writeNoteKeys: async (path, keys): Promise<void> => {
         await this.app.fileManager.processFrontMatter(this.requireFile(path), (frontmatter) => {
@@ -263,7 +267,13 @@ export class Plugin extends PluginBase {
           Object.defineProperty(frontmatter, `${propertyName}-accepted`, { configurable: true, enumerable: true, value: [...keys], writable: true });
         });
       },
-      writeStore: (entries): Promise<void> => this.app.vault.adapter.write(storePath, JSON.stringify(entries, null, JSON_INDENT))
+      writeStore: async (entries): Promise<void> => {
+        const text = JSON.stringify(entries, null, JSON_INDENT);
+        await retryOnFileSystemTimeout({
+          operationFunction: () => this.app.vault.adapter.write(storePath, text),
+          operationName: `Writing ${storePath}`
+        });
+      }
     });
     const loader = new KeyLoader({
       onFailed: (error): void => {
