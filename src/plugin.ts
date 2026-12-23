@@ -11,14 +11,12 @@ import { OpenBugReportCommandHandler } from '@mnaoumov/obsidian-lib/command-hand
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { registerAsyncEvent } from '@mnaoumov/obsidian-lib/components/async-events-component';
 import { CallbackLayoutReadyComponent } from '@mnaoumov/obsidian-lib/components/layout-ready-component';
+import { CallbackMetadataCacheReadyComponent } from '@mnaoumov/obsidian-lib/components/metadata-cache-ready-component';
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
 import { retryOnFileSystemTimeout } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { checkIsPlainObject } from '@mnaoumov/obsidian-lib/frontmatter';
-import {
-  ensureMetadataCacheReady,
-  getCacheSafe
-} from '@mnaoumov/obsidian-lib/metadata-cache';
+import { getCacheSafe } from '@mnaoumov/obsidian-lib/metadata-cache';
 import { confirm } from '@mnaoumov/obsidian-lib/modals/confirm';
 import { prompt } from '@mnaoumov/obsidian-lib/modals/prompt';
 import { selectItem } from '@mnaoumov/obsidian-lib/modals/select-item';
@@ -311,12 +309,19 @@ export class Plugin extends PluginBase {
   }
 
   private async keyEveryFile(service: KeyService): Promise<void> {
-    // Started from layout ready, so the walk waits for the metadata cache: keying a note writes its frontmatter.
-    await ensureMetadataCacheReady(this.app);
     const result = await this.keyPaths(this.app.vault.getFiles().map((file) => file.path), service);
     if (result.keyedCount > 0 || result.failedPaths.length > 0) {
       this.pluginNoticeComponent.showNotice(formatKeyFilesResult(result, 'the vault'));
     }
+  }
+
+  /**
+  Keys every file once Obsidian has finished indexing, since keying a note writes its frontmatter. A long wait shows a notice.
+  */
+  private keyEveryFileOnceIndexed(service: KeyService): void {
+    this.addChild(
+      new CallbackMetadataCacheReadyComponent(this.app, (): Promise<void> => this.keyEveryFile(service), { pluginNoticeComponent: this.pluginNoticeComponent })
+    );
   }
 
   private async keyFolder(folder: TFolder): Promise<void> {
@@ -394,13 +399,13 @@ export class Plugin extends PluginBase {
       this,
       settings.on('saveSettings', (newState, oldState) => {
         if (newState.effectiveValues.shouldKeyFilesAutomatically && !oldState.effectiveValues.shouldKeyFilesAutomatically) {
-          invokeAsyncSafely(() => this.keyEveryFile(service));
+          this.keyEveryFileOnceIndexed(service);
         }
       })
     );
     if (settings.settings.shouldKeyFilesAutomatically) {
       // Not awaited: links must open while a large vault is still being keyed. The service serializes the writes.
-      invokeAsyncSafely(() => this.keyEveryFile(service));
+      this.keyEveryFileOnceIndexed(service);
     }
     this.addChild(new NoteComposerComponent(this.app, service));
     await this.commandHandlerComponent.registerCommandHandlers(() => [
