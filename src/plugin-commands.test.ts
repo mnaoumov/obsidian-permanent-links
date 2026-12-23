@@ -719,6 +719,7 @@ describe('keying many files', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
     const { api, app, file, internals, plugin } = await createFixture();
     Object.defineProperty(plugin, 'newNoteSettleInMilliseconds', { value: 0 });
     const notice = vi.spyOn(PluginNoticeComponent.prototype, 'showNotice');
+    const indexingNotice = vi.spyOn(PluginNoticeComponent.prototype, 'showNoticeAfterDelay');
     const attachment = await app.vault.create('report.pdf', 'data');
     await internals.getKeyService().reconcile();
     expect(api.getKeys(attachment)).toEqual([]);
@@ -730,6 +731,7 @@ describe('keying many files', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
     });
     expect(api.getKeys(file)).toHaveLength(1);
     expect(api.getKeys(attachment)).toHaveLength(1);
+    expect(indexingNotice).toHaveBeenCalledOnce();
 
     const created = await app.vault.create('new.md', 'Body');
     const image = await app.vault.create('image.png', 'data');
