@@ -7,6 +7,8 @@ import {
 
 import { LinkResolver } from './link-resolver.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 interface Entry {
   readonly deletedAt?: string;
   readonly path: string;
@@ -74,8 +76,8 @@ describe('LinkResolver', () => {
     files.set('.hidden', '');
     files.set('ordinary name.pdf', '');
     files.set('one/É.pdf', '');
-    await resolver.resolve({ key: 'e\u{301}' });
-    expect(open).toHaveBeenCalledWith('one/É.pdf', { key: 'e\u{301}' });
+    await resolver.resolve({ key: `e${COMBINING_ACUTE_ACCENT}` });
+    expect(open).toHaveBeenCalledWith('one/É.pdf', { key: `e${COMBINING_ACUTE_ACCENT}` });
     files.set('two/é.md', '');
     await resolver.resolve({ key: 'é' });
     expect(notice).toHaveBeenLastCalledWith(expect.stringContaining('one/É.pdf\ntwo/é.md'));

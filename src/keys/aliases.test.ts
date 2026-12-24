@@ -10,6 +10,8 @@ import {
   mirrorKeysIntoFrontmatter
 } from './aliases.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 describe('mirrorAliases', () => {
   it('appends missing keys after the aliases the user wrote', () => {
     expect(mirrorAliases({ aliases: ['Charlie'], keys: ['abc', 'def'], previousKeys: [] })).toEqual(['Charlie', 'abc', 'def']);
@@ -25,7 +27,7 @@ describe('mirrorAliases', () => {
   });
 
   it('does not duplicate a key already present in any case or normalization', () => {
-    expect(mirrorAliases({ aliases: ['ABC', 'e\u{301}'], keys: ['abc', 'é', 'é'], previousKeys: [] })).toEqual(['ABC', 'e\u{301}']);
+    expect(mirrorAliases({ aliases: ['ABC', `e${COMBINING_ACUTE_ACCENT}`], keys: ['abc', 'é', 'é'], previousKeys: [] })).toEqual(['ABC', `e${COMBINING_ACUTE_ACCENT}`]);
   });
 
   it('removes aliases of keys that are no longer keys and keeps the rest', () => {
