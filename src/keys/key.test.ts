@@ -11,10 +11,12 @@ import {
   normalizeKey
 } from './key.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 describe('keys', () => {
   it('accepts Unicode letters, marks and numbers and normalizes NFC', () => {
-    expect(normalizeKey('e\u{301}_文字-١')).toBe('é_文字-١');
-    expect(keyIdentity('É')).toBe(keyIdentity('e\u{301}'));
+    expect(normalizeKey(`e${COMBINING_ACUTE_ACCENT}_文字-١`)).toBe('é_文字-١');
+    expect(keyIdentity('É')).toBe(keyIdentity(`e${COMBINING_ACUTE_ACCENT}`));
     expect(normalizeKey('𐐀'.repeat(64))).toHaveLength(128);
   });
 

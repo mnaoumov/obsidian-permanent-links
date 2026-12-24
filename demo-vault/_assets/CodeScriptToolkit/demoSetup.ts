@@ -73,7 +73,7 @@ export async function copyAndOpenProjectPlanLink(app: App): Promise<void> {
  */
 export async function copyKeyedNote(app: App): Promise<void> {
   const source = requireFile(app, 'Materials/03 Key conflicts/Keyed note.md');
-  const copy = await app.vault.copy(source, `Materials/03 Key conflicts/Copy ${Date.now().toString()}.md`);
+  const copy = await app.vault.copy(source, `Materials/03 Key conflicts/Copy ${String(Date.now())}.md`);
   await app.workspace.getLeaf(false).openFile(copy);
 }
 

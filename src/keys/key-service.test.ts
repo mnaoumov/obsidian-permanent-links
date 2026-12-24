@@ -11,6 +11,8 @@ import {
 
 import { KeyService } from './key-service.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 function createService(raw: unknown = null): ServiceFixture {
   const files = new Map<string, unknown>([['note.md', undefined], ['report.pdf', undefined]]);
   const writeStore = vi.fn<(entries: unknown) => Promise<void>>().mockResolvedValue(undefined);
@@ -223,7 +225,7 @@ describe('KeyService', () => {
   it('serializes competing assignments and rejects a normalized collision', async () => {
     const { service } = createService();
     await service.load();
-    await Promise.all([service.addKey('note.md', 'é'), service.addKey('note.md', 'E\u{301}')]);
+    await Promise.all([service.addKey('note.md', 'é'), service.addKey('note.md', `E${COMBINING_ACUTE_ACCENT}`)]);
     expect(service.getKeys('note.md')).toEqual(['é']);
     await expect(service.addKey('report.pdf', 'É')).rejects.toThrow('already belongs');
     await service.addKey('report.pdf', 'another');
