@@ -438,15 +438,9 @@ export class Plugin extends PluginBase {
     const service = this.getKeyService();
     const resolver = new LinkResolver({
       deleted: (message, path): void => {
-        const fragment = createFragment();
-        fragment.append(message, ' ');
-        const button = createEl('button');
-        button.textContent = 'Correct location';
-        button.addEventListener('click', () => {
-          invokeAsyncSafely(() => this.resolveMissingPath(path, params));
+        this.pluginNoticeComponent.showNotice(message, {
+          buttons: [{ onClick: (): Promise<void> => this.resolveMissingPath(path, params), text: 'Correct location' }]
         });
-        fragment.append(button);
-        this.pluginNoticeComponent.showNotice(fragment);
       },
       fileExists: (path): boolean => this.app.vault.getFileByPath(path) !== null,
       forward: (vault, query): Promise<void> => this.forwardPermanentLink(vault, query),
@@ -587,34 +581,32 @@ export class Plugin extends PluginBase {
   }
 
   private showForwardingNotice(message: string, link: string): void {
-    const fragment = createFragment();
-    fragment.append(message, ' ', link, ' ');
-    const button = createEl('button');
-    button.textContent = 'Copy new link';
-    button.addEventListener('click', () => {
-      invokeAsyncSafely(async () => {
-        await activeWindow.navigator.clipboard.writeText(link);
-        this.pluginNoticeComponent.showNotice('New permanent link copied.');
-      });
+    this.pluginNoticeComponent.showNotice(`${message} ${link}`, {
+      buttons: [{
+        onClick: async (): Promise<void> => {
+          await activeWindow.navigator.clipboard.writeText(link);
+          this.pluginNoticeComponent.showNotice('New permanent link copied.');
+        },
+        text: 'Copy new link'
+      }],
+      isPermanent: true
     });
-    fragment.append(button);
-    this.pluginNoticeComponent.showNotice(fragment, { isPermanent: true });
   }
 
   private showKeyLoadFailure(error: unknown, loader: KeyLoader): void {
     console.error(error);
-    const fragment = createFragment();
-    fragment.append(
+    this.pluginNoticeComponent.showNotice(
       `Could not load the permanent keys: ${String(error)}. Until they load, permanent links do not open, the key commands are unavailable, and file changes are held to be applied after the load.`,
-      ' '
+      {
+        buttons: [{
+          onClick: async (): Promise<void> => {
+            await loader.load();
+          },
+          text: 'Retry'
+        }],
+        isPermanent: true
+      }
     );
-    const button = createEl('button');
-    button.textContent = 'Retry';
-    button.addEventListener('click', () => {
-      invokeAsyncSafely(() => loader.load());
-    });
-    fragment.append(button);
-    this.pluginNoticeComponent.showNotice(fragment, { isPermanent: true });
   }
 }
 // Cspell:words openmode
