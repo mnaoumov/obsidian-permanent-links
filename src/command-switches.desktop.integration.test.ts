@@ -5,7 +5,7 @@ import {
   it
 } from 'vitest';
 
-it('lists each context-menu command in the settings tab with a switch that is stored', async () => {
+it('lists each context-menu and palette command in the settings tab with a switch that is stored', async () => {
   const result = await evalInObsidian({
     async callback({ app, lib: { clickElement, waitUntil } }) {
       function getRow(name: string): HTMLElement | null {
@@ -20,7 +20,7 @@ it('lists each context-menu command in the settings tab with a switch that is st
         if (!toggle) {
           throw new Error('No switch');
         }
-        toggle.scrollIntoView();
+        toggle.scrollIntoView({ block: 'center' });
         await clickElement({ element: toggle });
         await waitUntil({ message: 'the switch to change', predicate: () => getSwitch()?.hasClass('is-enabled') === isOn });
       }
@@ -28,16 +28,16 @@ it('lists each context-menu command in the settings tab with a switch that is st
       app.setting.open();
       app.setting.openTabById('permanent-links');
       await waitUntil({ message: 'the switch of the command', predicate: () => getSwitch() !== null });
-      const listed = [
+      const areAllListed = [
         'Commands and menus',
         'Copy permanent link',
         'Copy permanent link to heading or block',
         'Key every file in folder',
+        'List and purge deleted keys',
         'Remove key',
         'Set key'
-      ].map((name) => getRow(name) !== null);
+      ].every((name) => getRow(name) !== null);
       const wasOn = getSwitch()?.hasClass('is-enabled');
-      const hasPaletteOnlyRow = getRow('List and purge deleted keys') !== null;
       await setSwitch(false);
       const dataPath = `${app.vault.configDir}/plugins/permanent-links/data.json`;
       await waitUntil({
@@ -52,11 +52,11 @@ it('lists each context-menu command in the settings tab with a switch that is st
       });
       await setSwitch(true);
       app.setting.close();
-      return { hasPaletteOnlyRow, listed, wasOn };
+      return { areAllListed, wasOn };
     },
     vaultPath: getTemporaryVault().path
   });
-  expect(result).toStrictEqual({ hasPaletteOnlyRow: false, listed: [true, true, true, true, true, true], wasOn: true });
+  expect(result).toStrictEqual({ areAllListed: true, wasOn: true });
 });
 
 it('offers the key commands in the File explorer menu of one file', async () => {
