@@ -7,7 +7,6 @@ import type {
   TFolder
 } from 'obsidian';
 
-import { OpenBugReportCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-bug-report-command-handler';
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { registerAsyncEvent } from '@mnaoumov/obsidian-lib/components/async-events-component';
 import { CallbackLayoutReadyComponent } from '@mnaoumov/obsidian-lib/components/layout-ready-component';
@@ -90,6 +89,10 @@ export class Plugin extends PluginBase {
   private readonly newNoteSettleInMilliseconds = NEW_NOTE_SETTLE_IN_MILLISECONDS;
   private pluginSettingsTab?: PluginSettingsTab;
 
+  protected override getGitHubRepo(): string {
+    return 'mnaoumov/obsidian-permanent-links';
+  }
+
   protected override getPluginApis(): PluginApiDeclaration[] {
     const api: PermanentLinksApi = {
       addKey: (file, key) => this.getKeyService().addKey(file.path, key),
@@ -132,11 +135,6 @@ export class Plugin extends PluginBase {
       invokeAsyncSafely(() => this.openPermanentLink(params, settings));
     });
     await this.commandHandlerComponent.registerCommandHandlers(() => [
-      new OpenBugReportCommandHandler({
-        app: this.app,
-        gitHubRepo: 'mnaoumov/obsidian-permanent-links',
-        pluginId: this.manifest.id
-      }),
       new OpenDemoVaultCommandHandler({
         app: this.app,
         pluginId: this.manifest.id,

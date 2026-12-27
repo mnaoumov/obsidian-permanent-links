@@ -637,7 +637,7 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
 describe('command switches', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('lists the context-menu commands in the settings tab once the keys are ready', async () => {
+  it('lists the context-menu and palette commands in the settings tab once the keys are ready', async () => {
     const addSettingTab = vi.spyOn(Plugin.prototype, 'addSettingTab');
     const refresh = vi.spyOn(PluginSettingsTab.prototype, 'refresh');
     const { plugin } = await createFixture();
@@ -646,10 +646,9 @@ describe('command switches', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => {
     });
     const tab = ensureNonNullable(addSettingTab.mock.calls[0])[0];
     const definitions = JSON.stringify(tab.getSettingDefinitions());
-    for (const name of ['Copy permanent link', 'Copy permanent link to heading or block', 'Key every file in folder', 'Remove key', 'Set key']) {
+    for (const name of ['Copy permanent link', 'Copy permanent link to heading or block', 'Key every file in folder', 'List and purge deleted keys', 'Remove key', 'Set key']) {
       expect(definitions).toContain(name);
     }
-    expect(definitions).not.toContain('List and purge deleted keys');
     plugin.unload();
   });
 
