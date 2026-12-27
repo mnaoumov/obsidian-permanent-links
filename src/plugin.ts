@@ -243,7 +243,8 @@ export class Plugin extends PluginBase {
       readNoteReceipt: (path): unknown => this.app.metadataCache.getFileCache(this.requireFile(path))?.frontmatter?.[`${propertyName}-accepted`] as unknown,
       readStore: async (): Promise<unknown> => {
         const text = await retryOnFileSystemTimeout({
-          operationFunction: async (): Promise<null | string> => await this.app.vault.adapter.exists(storePath) ? await this.app.vault.adapter.read(storePath) : null,
+          // Never `exists`: it answers `false` for a locked or denied file too, and an empty store would then be saved over the keys.
+          operationFunction: async (): Promise<null | string> => await this.app.vault.adapter.stat(storePath) ? await this.app.vault.adapter.read(storePath) : null,
           operationName: `Reading ${storePath}`
         });
         return text === null ? null : JSON.parse(text) as unknown;
