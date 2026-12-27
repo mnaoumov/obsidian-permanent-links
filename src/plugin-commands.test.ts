@@ -1,5 +1,6 @@
 import type { PluginApiDeclaration } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
 import type {
+  DataAdapter,
   PluginManifest,
   TFile
 } from 'obsidian';
@@ -994,6 +995,31 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
     expect(attachment.path).toBe('renamed.pdf');
     expect(errors).toHaveBeenCalledTimes(2);
     expect(errors).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'rename write failed' }));
+    plugin.unload();
+  });
+
+  it('never takes a locked key store for a missing one, so the stored keys are not replaced', async () => {
+    const LOCKED_MESSAGE = 'EPERM: operation not permitted';
+    const prototype = Object.getPrototypeOf(App.createConfigured__().asOriginalType__().vault.adapter) as DataAdapter;
+    const { exists, stat } = prototype;
+    // Obsidian's `exists` answers `false` for a file it may not access; only `stat` rethrows the reason.
+    vi.spyOn(prototype, 'exists').mockImplementation(async function doesMockExist(this: DataAdapter, path) {
+      return !path.endsWith(STORE_SUFFIX) && await exists.call(this, path);
+    });
+    vi.spyOn(prototype, 'stat').mockImplementation(async function mockStat(this: DataAdapter, path) {
+      if (path.endsWith(STORE_SUFFIX)) {
+        throw new Error(LOCKED_MESSAGE);
+      }
+      return await stat.call(this, path);
+    });
+    const { app, commands, errors, notice, plugin } = await startWithFailingStore(0, LOCKED_MESSAGE);
+    await vi.waitFor(() => {
+      expect(notice).toHaveBeenCalledTimes(1);
+    });
+    expect(getLoadFailureNotice(notice).textContent).toContain(LOCKED_MESSAGE);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(hasCopyCommand(commands)).toBe(false);
+    expect(JSON.parse(await app.vault.adapter.read(app.vault.configDir + STORE_SUFFIX))).toEqual([{ key: 'report', path: 'report.pdf' }]);
     plugin.unload();
   });
 
