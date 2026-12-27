@@ -145,7 +145,7 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
     expect(destinationPicker.items).not.toContainEqual({ name: app.vault.getName(), path: '/Current' });
     await internals.openPermanentLink({ key: 'first' }, internals.pluginSettingsComponent);
     expect(open).toHaveBeenCalledTimes(2);
-    expect(notice).toHaveBeenCalledWith(expect.any(DocumentFragment), { isPermanent: true });
+    expect(notice).toHaveBeenCalledWith(expect.stringContaining('obsidian://'), { buttons: [expect.objectContaining({ text: 'Copy new link' })], isPermanent: true });
     plugin.unload();
   });
 
@@ -192,12 +192,8 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
     });
     const notice = vi.spyOn(PluginNoticeComponent.prototype, 'showNotice').mockImplementation(() => castTo<ReturnType<PluginNoticeComponent['showNotice']>>({}));
     await internals.openPermanentLink({ key: 'note' }, internals.pluginSettingsComponent);
-    const correction = notice.mock.lastCall?.[0];
-    expect(correction).toBeInstanceOf(DocumentFragment);
     vi.mocked(selectItem).mockResolvedValueOnce(null);
-    if (correction instanceof DocumentFragment) {
-      correction.querySelector('button')?.click();
-    }
+    await clickNoticeButton(notice, 'Correct location');
     await vi.waitFor(() => {
       expect(selectItem).toHaveBeenCalled();
     });
@@ -206,11 +202,7 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     await internals.openPermanentLink({ key: 'note' }, internals.pluginSettingsComponent);
-    const forwarding = notice.mock.lastCall?.[0];
-    expect(forwarding).toBeInstanceOf(DocumentFragment);
-    if (forwarding instanceof DocumentFragment) {
-      forwarding.querySelector('button')?.click();
-    }
+    await clickNoticeButton(notice, 'Copy new link');
     await vi.waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('vault=Unregistered'));
     });
@@ -864,12 +856,17 @@ describe('copy permanent link to heading or block', () => {
 // A failure that is not Obsidian's file-system timeout, so the store read is not retried and the load fails at once.
 const LOAD_FAILURE_MESSAGE = 'EBUSY: resource busy or locked';
 
-function getLoadFailureNotice(notice: TimedOutStoreFixture['notice']): DocumentFragment {
-  const fragment = notice.mock.lastCall?.[0];
-  if (!(fragment instanceof DocumentFragment)) {
+async function clickNoticeButton(notice: TimedOutStoreFixture['notice'], text: string): Promise<void> {
+  const button = notice.mock.lastCall?.[1]?.buttons?.find((candidate) => candidate.text === text);
+  await ensureNonNullable(button).onClick();
+}
+
+function getLoadFailureMessage(notice: TimedOutStoreFixture['notice']): string {
+  const message = notice.mock.lastCall?.[0];
+  if (typeof message !== 'string') {
     throw new TypeError('Expected the load failure notice.');
   }
-  return fragment;
+  return message;
 }
 
 function hasCopyCommand(commands: TimedOutStoreFixture['commands']): boolean {
@@ -908,7 +905,7 @@ async function startWithFailingStore(failedReadCount: number, message: string): 
   });
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  // Kept out of the DOM, so the fragment still holds its text and its Retry button.
+  // Mocked, so the tests read the message and press the buttons it was called with.
   const notice = vi.spyOn(PluginNoticeComponent.prototype, 'showNotice').mockImplementation(() => castTo<ReturnType<PluginNoticeComponent['showNotice']>>({}));
   const plugin = new Plugin(app, MANIFEST);
   const commands = vi.spyOn(plugin, 'addCommand');
@@ -966,9 +963,9 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
   it('holds vault events while a failed load waits for Retry, then replays them', async () => {
     const { app, attachment, commands, errors, internals, notice, plugin } = await startWithTimedOutStore(1);
     expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: LOAD_FAILURE_MESSAGE }));
-    const fragment = getLoadFailureNotice(notice);
-    expect(notice).toHaveBeenLastCalledWith(fragment, { isPermanent: true });
-    expect(fragment.textContent).toContain(`Could not load the permanent keys: Error: ${LOAD_FAILURE_MESSAGE}.`);
+    const message = getLoadFailureMessage(notice);
+    expect(notice).toHaveBeenLastCalledWith(message, { buttons: [expect.objectContaining({ text: 'Retry' })], isPermanent: true });
+    expect(message).toContain(`Could not load the permanent keys: Error: ${LOAD_FAILURE_MESSAGE}.`);
     expect(hasCopyCommand(commands)).toBe(false);
     // The attachment's key lives only in keys.json, so this rename is lost unless the event is held.
     await app.vault.rename(attachment, 'renamed.pdf');
@@ -985,7 +982,7 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
       }
       await write(path, data);
     });
-    fragment.querySelector('button')?.click();
+    await clickNoticeButton(notice, 'Retry');
     await vi.waitFor(() => {
       expect(hasCopyCommand(commands)).toBe(true);
     });
@@ -1015,7 +1012,7 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
     await vi.waitFor(() => {
       expect(notice).toHaveBeenCalledTimes(1);
     });
-    expect(getLoadFailureNotice(notice).textContent).toContain(LOCKED_MESSAGE);
+    expect(getLoadFailureMessage(notice)).toContain(LOCKED_MESSAGE);
     expect(errors).toHaveBeenCalledTimes(1);
     expect(hasCopyCommand(commands)).toBe(false);
     expect(JSON.parse(await app.vault.adapter.read(app.vault.configDir + STORE_SUFFIX))).toEqual([{ key: 'report', path: 'report.pdf' }]);
@@ -1033,7 +1030,7 @@ describe('plugin key loading', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () => 
     await internals.openPermanentLink({ key: 'report' }, internals.pluginSettingsComponent);
     expect(errors).toHaveBeenCalledTimes(2);
     expect(errors.mock.calls.every(([error]) => error instanceof Error && error.message === LOAD_FAILURE_MESSAGE)).toBe(true);
-    expect(getLoadFailureNotice(notice).textContent).toContain('permanent links do not open');
+    expect(getLoadFailureMessage(notice)).toContain('permanent links do not open');
     expect(hasCopyCommand(commands)).toBe(false);
     expect(() => internals.getKeyService()).toThrow('not ready');
     plugin.unload();
