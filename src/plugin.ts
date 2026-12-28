@@ -32,6 +32,7 @@ import {
 } from 'obsidian';
 
 import type { PermanentLinksApi } from '../api.d.ts';
+import type { KeyForwarderNoticeParams } from './keys/key-forwarder.ts';
 import type { LinkListEntry } from './keys/link-list.ts';
 
 import {
@@ -81,6 +82,8 @@ interface LinkSubpath {
   readonly block?: string;
   readonly heading?: string;
 }
+
+type PluginShowForwardingNoticeParams = KeyForwarderNoticeParams;
 
 export class Plugin extends PluginBase {
   private keyLoader?: KeyLoader;
@@ -207,8 +210,8 @@ export class Plugin extends PluginBase {
   private forwardPermanentLink(vault: string, query: Partial<ObsidianProtocolData>): Promise<void> {
     return new KeyForwarder({
       listVaultNames: (): string[] => listVaults(this.app).map((value) => value.name),
-      notice: (message, link): void => {
-        this.showForwardingNotice(message, link);
+      notice: (params): void => {
+        this.showForwardingNotice(params);
       },
       open: (url): void => {
         openVaultUri(this.app, url);
@@ -580,16 +583,17 @@ export class Plugin extends PluginBase {
     }
   }
 
-  private showForwardingNotice(message: string, link: string): void {
-    this.pluginNoticeComponent.showNotice(`${message} ${link}`, {
+  private showForwardingNotice(params: PluginShowForwardingNoticeParams): void {
+    this.pluginNoticeComponent.showNotice(`${params.message} ${params.copyLink}`, {
       buttons: [{
         onClick: async (): Promise<void> => {
-          await activeWindow.navigator.clipboard.writeText(link);
+          await activeWindow.navigator.clipboard.writeText(params.copyLink);
           this.pluginNoticeComponent.showNotice('New permanent link copied.');
         },
         text: 'Copy new link'
       }],
-      isPermanent: true
+      // A link that was not forwarded waits for the user to copy the new one.
+      isPermanent: !params.isForwarded
     });
   }
 

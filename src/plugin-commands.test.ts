@@ -145,7 +145,7 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
     expect(destinationPicker.items).not.toContainEqual({ name: app.vault.getName(), path: '/Current' });
     await internals.openPermanentLink({ key: 'first' }, internals.pluginSettingsComponent);
     expect(open).toHaveBeenCalledTimes(2);
-    expect(notice).toHaveBeenCalledWith(expect.stringContaining('obsidian://'), { buttons: [expect.objectContaining({ text: 'Copy new link' })], isPermanent: true });
+    expect(notice).toHaveBeenCalledWith(expect.stringContaining('obsidian://'), { buttons: [expect.objectContaining({ text: 'Copy new link' })], isPermanent: false });
     plugin.unload();
   });
 
@@ -202,6 +202,7 @@ describe('plugin key commands', { timeout: TEST_TIMEOUT_IN_MILLISECONDS }, () =>
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     await internals.openPermanentLink({ key: 'note' }, internals.pluginSettingsComponent);
+    expect(notice).toHaveBeenLastCalledWith(expect.stringContaining('not registered'), { buttons: [expect.objectContaining({ text: 'Copy new link' })], isPermanent: true });
     await clickNoticeButton(notice, 'Copy new link');
     await vi.waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('vault=Unregistered'));
