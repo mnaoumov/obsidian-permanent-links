@@ -236,6 +236,7 @@ export class Plugin extends PluginBase {
       fileExists: (path): boolean => this.app.vault.getFileByPath(path) !== null,
       generateKey: (): string => generateKey(settings.settings.keyFormat),
       getNotePaths: (): Promise<string[]> => getStartupNotePaths(this.app, propertyName),
+      isNoteIndexed: (path): boolean => this.app.metadataCache.getFileCache(this.requireFile(path)) !== null,
       isNoteMirrored: (path, keys): boolean => !settings.settings.shouldMirrorKeysToAliases || areKeysMirrored(this.app.metadataCache.getFileCache(this.requireFile(path))?.frontmatter?.[ALIASES_PROPERTY], keys),
       notice: (message): void => {
         this.pluginNoticeComponent.showNotice(message);

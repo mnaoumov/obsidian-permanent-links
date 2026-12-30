@@ -6,6 +6,7 @@ import type {
 import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { CorePluginToggleComponent } from '@mnaoumov/obsidian-lib/components/core-plugin-toggle-component';
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
+import { getCacheSafe } from '@mnaoumov/obsidian-lib/metadata-cache';
 import { confirm } from '@mnaoumov/obsidian-lib/modals/confirm';
 import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
 import { noop } from '@mnaoumov/typescript-lib/function';
@@ -80,7 +81,11 @@ export class NoteComposerComponent extends ComponentEx {
     if (keys.length === 0 || !isCurrent()) {
       return;
     }
-    // Core may copy the source frontmatter too; reconcile it before offering a transfer.
+    // Core may copy the source frontmatter too; reconcile it before offering a transfer, once Obsidian has indexed the merge.
+    await getCacheSafe(this.app, target);
+    if (!isCurrent()) {
+      return;
+    }
     await this.service.reconcile([targetPath]);
     await this.service.deletePath(sourcePath);
     const snapshot = JSON.stringify(keys.map((key) => this.service.lookup(key)));
