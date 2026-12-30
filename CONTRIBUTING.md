@@ -54,6 +54,8 @@ npm run build
 
 Desktop integration files share one temporary vault. Scope store assertions to the fixture's key: other tests intentionally leave deleted-key records, so restoring one file must not require every tombstone in `keys.json` to disappear.
 
+They share one Obsidian as well, so `scripts/vitest-setup-close-dialogs.ts` fails a desktop or Android integration test that leaves a dialog open, naming the dialog, and closes it before the next test. Give each `pollInObsidian` a `timeoutInMilliseconds` below the test timeout and a `timeoutMessage`: its default is longer than the test timeout, so a poll that hangs is reported only as `Test timed out` and keeps polling into the next tests.
+
 ## Demo vault
 
 `demo-vault/` is this plugin's documentation: a real Obsidian vault whose notes explain each feature and demonstrate it with `code-button`s that run TypeScript through [CodeScript Toolkit](https://github.com/mnaoumov/obsidian-codescript-toolkit). `npm run release` archives it into the `GitHub` release, injecting the freshly built plugin and the `demo-vault-helper` bootstrap plugin into the archived copy — so nothing plugin-related is committed under `demo-vault/.obsidian/plugins/`.

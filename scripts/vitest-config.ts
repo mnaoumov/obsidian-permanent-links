@@ -48,6 +48,11 @@ const FILMS_CAPTURE_TIMEOUT_IN_MILLISECONDS = 300_000;
 const ANDROID_CAPTURE_TEST_FILES = 'src/**/*.android-capture.integration.test.ts';
 
 /**
+ * Fails a test that leaves a dialog open, and closes the dialog before the next test.
+ */
+const CLOSE_DIALOGS_SETUP_FILE = './scripts/vitest-setup-close-dialogs.ts';
+
+/**
  * The closures both capture suites stage their frames with.
  */
 const SCREENSHOT_STAGES_FILE = 'src/test-helpers/screenshot-stages.test.helper.ts';
@@ -109,6 +114,7 @@ export const config = defineObsidianPluginVitestConfig({
           globalSetup: [DEMO_VAULT_GLOBAL_SETUP_FILE],
           include: [DEMO_VAULT_TEST_FILES],
           name: 'integration-tests:demo-vault',
+          setupFiles: withoutDialogGuard(context.desktop.setupFiles),
           testTimeout: DEMO_VAULT_TIMEOUT_IN_MILLISECONDS
         }
       },
@@ -119,7 +125,8 @@ export const config = defineObsidianPluginVitestConfig({
           ...context.desktop,
           globalSetup: [DEMO_VAULT_GLOBAL_SETUP_FILE],
           include: [DESKTOP_CAPTURE_TEST_FILES],
-          name: 'capture-screenshots:desktop'
+          name: 'capture-screenshots:desktop',
+          setupFiles: withoutDialogGuard(context.desktop.setupFiles)
         }
       },
       {
@@ -128,6 +135,7 @@ export const config = defineObsidianPluginVitestConfig({
           globalSetup: [DEMO_VAULT_GLOBAL_SETUP_FILE],
           include: [FILMS_CAPTURE_DESKTOP_TEST_FILES],
           name: 'capture-films:desktop',
+          setupFiles: withoutDialogGuard(context.desktop.setupFiles),
           testTimeout: FILMS_CAPTURE_TIMEOUT_IN_MILLISECONDS
         }
       },
@@ -144,7 +152,8 @@ export const config = defineObsidianPluginVitestConfig({
           },
           globalSetup: [DEMO_VAULT_GLOBAL_SETUP_FILE],
           include: [ANDROID_CAPTURE_TEST_FILES],
-          name: 'capture-screenshots:android'
+          name: 'capture-screenshots:android',
+          setupFiles: withoutDialogGuard(context.android.setupFiles)
         }
       }
     ];
@@ -155,6 +164,8 @@ export const config = defineObsidianPluginVitestConfig({
   editContext(context: ObsidianPluginVitestConfigContext): void {
     // The capture suites' staging closures run inside Obsidian, so no unit test reaches them.
     context.coverageExclude.push(SCREENSHOT_STAGES_FILE);
+    context.desktop.setupFiles = [...toList(context.desktop.setupFiles), CLOSE_DIALOGS_SETUP_FILE];
+    context.android.setupFiles = [...toList(context.android.setupFiles), CLOSE_DIALOGS_SETUP_FILE];
     context.desktopPerformance.globalSetup = ['./scripts/startup-performance-global-setup.ts'];
     context.desktopPerformance.maxWorkers = 1;
     context.desktopPerformance.setupFiles = ['obsidian-integration-testing/vitest-setup', '@mnaoumov/obsidian-dev-toolkit/integration-test-setup'];
@@ -182,3 +193,17 @@ config.test = {
     }
   }
 };
+
+function toList(setupFiles: string | string[] = []): string[] {
+  return [setupFiles].flat();
+}
+
+/**
+ * The demo-vault and capture projects spread the same context objects, and leave dialogs open on purpose.
+ *
+ * @param setupFiles - The setup files of the project spread.
+ * @returns The setup files without the dialog guard.
+ */
+function withoutDialogGuard(setupFiles: string | string[] | undefined): string[] {
+  return toList(setupFiles).filter((setupFile) => setupFile !== CLOSE_DIALOGS_SETUP_FILE);
+}
