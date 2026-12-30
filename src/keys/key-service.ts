@@ -20,6 +20,8 @@ interface KeyServiceConstructorParams {
   readonly fileExists: (path: string) => boolean;
   readonly generateKey?: () => string;
   readonly getNotePaths: () => Promise<readonly string[]> | readonly string[];
+  // Whether the note's frontmatter can be read now. While Obsidian re-indexes a note, its keys read as absent, not as removed.
+  readonly isNoteIndexed?: (path: string) => boolean;
   // Whether a note's keys are mirrored wherever the plugin mirrors them; a note that is not gets rewritten.
   readonly isNoteMirrored?: (path: string, keys: readonly string[]) => boolean;
   readonly notice: (message: string) => void;
@@ -210,7 +212,8 @@ export class KeyService {
         ...[...this.entries.values()].filter((entry) => entry.path.endsWith('.md')).map((entry) => entry.path)
       ]);
       for (const path of paths) {
-        if (!this.params.fileExists(path)) {
+        // Obsidian raises `changed` once it has indexed the note, which reconciles it then.
+        if (!this.params.fileExists(path) || !(this.params.isNoteIndexed?.(path) ?? true)) {
           continue;
         }
         const keys = await this.reconcileNote(path);

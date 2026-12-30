@@ -98,6 +98,37 @@ describe('frontmatter reconciliation', () => {
     expect(service.getKeys('note.md')).toEqual(['A', 'B']);
   });
 
+  it('does not take a note Obsidian is still re-indexing for one whose keys were removed', async () => {
+    const files = new Map<string, unknown>([['note.md', ['A']]]);
+    const receipts = new Map<string, unknown>([['note.md', ['A']]]);
+    let isIndexed = true;
+    const resolveKeyEdit = vi.fn<ConstructorParameters<typeof KeyService>[0]['resolveKeyEdit']>().mockResolvedValue('keep');
+    const writeNoteKeys = vi.fn(noopAsync);
+    const service = new KeyService({
+      fileExists: (path: string): boolean => files.has(path),
+      getNotePaths: (): string[] => [...files.keys()],
+      isNoteIndexed: (): boolean => isIndexed,
+      notice: vi.fn(),
+      readNoteKeys: (path: string): unknown => isIndexed ? files.get(path) : undefined,
+      readNoteReceipt: (path: string): unknown => isIndexed ? receipts.get(path) : undefined,
+      readStore: (): Promise<unknown> => Promise.resolve(null),
+      resolveKeyEdit,
+      writeNoteKeys,
+      writeStore: noopAsync
+    });
+    await service.load();
+    isIndexed = false;
+    await service.reconcile(['note.md']);
+    expect(resolveKeyEdit).not.toHaveBeenCalled();
+    expect(writeNoteKeys).not.toHaveBeenCalled();
+    expect(service.getKeys('note.md')).toEqual(['A']);
+    isIndexed = true;
+    files.set('note.md', ['B']);
+    await service.reconcile(['note.md']);
+    expect(resolveKeyEdit).toHaveBeenCalledOnce();
+    expect(service.getKeys('note.md')).toEqual(['B']);
+  });
+
   it('accepts a first key and alias additions without a warning, and accepts deletion receipts', async () => {
     const { files, receipts, resolveKeyEdit, service, writeNoteKeys } = fixture();
     await service.load();

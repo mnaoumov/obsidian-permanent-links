@@ -8,6 +8,11 @@ import {
   it
 } from 'vitest';
 
+/**
+ * Under the test timeout, so a poll that hangs is named in the failure and stops polling before the next test starts.
+ */
+const POLL_TIMEOUT_IN_MILLISECONDS = 12_000;
+
 it.each(['move', 'cancel', 'close', 'stale', 'toggle', 'disable', 'unload'])('handles a real Note Composer merge: %s', async (choice) => {
   const vaultPath = getTemporaryVault().path;
   await evalInObsidian({
@@ -34,6 +39,8 @@ it.each(['move', 'cancel', 'close', 'stale', 'toggle', 'disable', 'unload'])('ha
       const target = app.vault.getFileByPath(`Merge target ${scenario}.md`);
       return Boolean(file && target && app.metadataCache.getFileCache(file)?.frontmatter?.['keys-accepted'] && app.metadataCache.getFileCache(target)?.frontmatter?.['keys-accepted']);
     },
+    timeoutInMilliseconds: POLL_TIMEOUT_IN_MILLISECONDS,
+    timeoutMessage: 'both notes to get their keys accepted',
     until: Boolean,
     vaultPath
   });
@@ -55,6 +62,8 @@ it.each(['move', 'cancel', 'close', 'stale', 'toggle', 'disable', 'unload'])('ha
     poll(): boolean {
       return document.querySelector('.confirm-modal')?.textContent.includes('Preserve permanent links?') ?? false;
     },
+    timeoutInMilliseconds: POLL_TIMEOUT_IN_MILLISECONDS,
+    timeoutMessage: 'the offer to move the keys',
     until: Boolean,
     vaultPath
   });
@@ -95,6 +104,8 @@ it.each(['move', 'cancel', 'close', 'stale', 'toggle', 'disable', 'unload'])('ha
       const target = app.vault.getFileByPath(`Merge target ${scenario}.md`);
       return target ? app.vault.read(target) : '';
     },
+    timeoutInMilliseconds: POLL_TIMEOUT_IN_MILLISECONDS,
+    timeoutMessage: 'the merged text in the target',
     until: (value) => value.includes(choice === 'move' || choice === 'toggle' ? `alias-${choice}` : `Source body ${choice}`),
     vaultPath
   });
@@ -134,6 +145,8 @@ it('preserves source identities when the real core merge rejects', async () => {
       const file = app.vault.getFileByPath('Rejected source.md');
       return Boolean(file && app.metadataCache.getFileCache(file)?.frontmatter?.['keys-accepted']);
     },
+    timeoutInMilliseconds: POLL_TIMEOUT_IN_MILLISECONDS,
+    timeoutMessage: 'the source to get its key accepted',
     until: Boolean,
     vaultPath
   });

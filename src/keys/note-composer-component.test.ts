@@ -5,6 +5,7 @@ import type {
 } from 'obsidian';
 import type { Mock } from 'vitest';
 
+import { getCacheSafe } from '@mnaoumov/obsidian-lib/metadata-cache';
 import { confirm } from '@mnaoumov/obsidian-lib/modals/confirm';
 import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
 import {
@@ -57,6 +58,7 @@ vi.mock('@mnaoumov/obsidian-lib/components/core-plugin-toggle-component', () => 
     }
   }
 }));
+vi.mock('@mnaoumov/obsidian-lib/metadata-cache', () => ({ getCacheSafe: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('@mnaoumov/obsidian-lib/modals/confirm', () => ({ confirm: vi.fn(() => Promise.resolve(false)) }));
 
 afterEach(() => vi.clearAllMocks());
@@ -120,6 +122,46 @@ it('transfers all aliases after success and preserves the exact core promise and
   });
   expect(context.service.getKeys('source.md')).toEqual([]);
   context.component.unload();
+});
+
+it('reads the merged target only once Obsidian has indexed the merge', async () => {
+  const context = await setup();
+  const reconcile = vi.spyOn(context.service, 'reconcile');
+  let finishIndexing: (() => void) | undefined;
+  vi.mocked(getCacheSafe).mockImplementationOnce(() =>
+    new Promise((resolve) => {
+      finishIndexing = (): void => {
+        resolve(null);
+      };
+    })
+  );
+  await context.composer.mergeFile(context.target, context.source);
+  await vi.waitFor(() => {
+    expect(finishIndexing).toBeDefined();
+  });
+  expect(reconcile).not.toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+  finishIndexing?.();
+  await vi.waitFor(() => {
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+  expect(reconcile).toHaveBeenCalledWith(['target.md']);
+  context.component.unload();
+});
+
+it('touches nothing when the plugin unloads while Obsidian indexes the merge', async () => {
+  const context = await setup();
+  const reconcile = vi.spyOn(context.service, 'reconcile');
+  vi.mocked(getCacheSafe).mockImplementationOnce(() => {
+    context.component.unload();
+    return Promise.resolve(null);
+  });
+  await context.composer.mergeFile(context.target, context.source);
+  await vi.waitFor(() => {
+    expect(getCacheSafe).toHaveResolved();
+  });
+  expect(reconcile).not.toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 it('keeps tombstones on cancel and preserves a core rejection without offering', async () => {
