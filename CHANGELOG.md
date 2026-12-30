@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 1.3.0
+
+This release has 2 new features, 7 fixes and 2 documentation changes. 8 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **commands:** add `Request a feature` and `Start a discussion`
+- **notices:** show a notice while waiting for Obsidian indexing
+
+### Fixed
+
+- **notices:** let the notice of a forwarded link hide by itself
+- **notices:** keep notice buttons apart from the text
+- **settings:** never save the defaults over settings that could not be read
+- **keys:** never take a locked key store for a missing one
+- **keys:** retry the key store read and write on file-system timeouts
+- **manifest:** give manifest.json the README's one-line description
+- **keys:** survive a failed key store load without unhandled errors or a reload
+
+### Documentation
+
+- add .env.example with every key of .env
+- **changelog:** link issue references
+
 ## 1.2.0
 
 This release has 2 new features and 10 documentation changes. 11 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
