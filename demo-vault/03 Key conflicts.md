@@ -6,7 +6,7 @@ When a copied note claims another file's key, `Permanent Links` keeps the mapped
 
 The supplied [Keyed note](<./Materials/03 Key conflicts/Keyed note.md>) already carries `demo-conflict-original`. Open this vault with the plugin enabled, then copy it with this button. The copy opens and a notice names the owner and the copy; the original key remains on the original note.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Copy the keyed note and repair the duplicate
 ---

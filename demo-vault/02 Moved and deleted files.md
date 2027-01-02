@@ -6,14 +6,14 @@ A permanent link is worth having because of what happens to files later: they mo
 
 [Travel log](<./Materials/02 Moved and deleted files/Travel log.md>) carries the key `travel-log`. The first button moves it into a folder of its own, as `Trips/Travel log/index.md`: a new folder, a new name and a new depth at once. The second opens its permanent link.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Move Travel log into a folder
 ---
 await require('/demoSetup.ts').moveTravelLog(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the permanent link of Travel log
 ---
@@ -22,7 +22,7 @@ await require('/demoSetup.ts').openTravelLogLink(app);
 
 The link opens the note at its new path. An `obsidian://open?file=...` link to the old path would now open nothing. Renames and moves are followed for attachments as well, and for every keyed file inside a renamed folder.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Move Travel log back
 ---
@@ -35,14 +35,14 @@ Manual equivalent: move or rename the note in the File explorer, then paste its 
 
 A deleted keyed file leaves a deleted-key record behind, so its link can say that the file was deleted, when, and where it last was, rather than calling the key unknown. The record also keeps the key reserved, so no other file can take it by accident.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Delete Old draft
 ---
 await require('/demoSetup.ts').deleteOldDraft(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the permanent link of Old draft
 ---
@@ -57,7 +57,7 @@ Manual equivalent: delete [Old draft](<./Materials/02 Moved and deleted files/Ol
 
 `Permanent Links: List and purge deleted keys` lists every deleted key with its last path and deletion time. Choosing one asks before forgetting it for good: old links then report an unknown key, and the key can be assigned again.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: List the deleted keys
 ---
@@ -70,7 +70,7 @@ Manual equivalent: run `Permanent Links: List and purge deleted keys` from the C
 
 A file that comes back at its last path gets its keys back, attachments included, and its link opens it again.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Restore Old draft
 ---

@@ -8,7 +8,7 @@ A note keeps its keys in the `keys` list among its properties (the YAML frontmat
 
 `Permanent Links: Copy permanent link` copies the link of the active file. A file with no key first gets a generated one: 12 random characters from `a-z0-9`, or a GUID without hyphens if you choose that shape in [Settings](<./05 Settings.md>). A file that already has keys reuses its first one, its primary key.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Create New note and copy its permanent link
 ---
@@ -42,14 +42,14 @@ Manual equivalent: right-click `Materials/01 Permanent links` and choose **Key e
 
 A permanent link opens the file wherever it is. Add `&heading=<heading>` or `&block=<block id>` to land on a part of a note, as an ordinary Obsidian link does.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Project plan at its Budget heading
 ---
 await require('/demoSetup.ts').openProjectPlanHeading(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Project plan at its deadline block
 ---
@@ -64,7 +64,7 @@ A link to a key the vault does not know says so in a notice, rather than opening
 
 `Permanent Links: Copy permanent link to heading or block` copies a link that opens at the heading or block under the cursor. On a heading line it adds `&heading=<heading>`. In a paragraph, list item, table, quote or code block it adds `&block=<block id>`, reusing the block's id or giving it a new one: six random characters from `a-z0-9`, at the end of a paragraph or list item, and on a line of its own after any other block. A note with no key gets one first, as `Copy permanent link` does. Only the block at the cursor counts, even with a longer selection.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Copy a link to the paragraph of New note
 ---
@@ -79,7 +79,7 @@ Manual equivalent: put the cursor in a heading or a paragraph and run the comman
 
 `Permanent Links: Set key` asks for a readable key and adds it to the file as an alias. The keys the file already has keep working, so links already sent out do not break.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Set a readable key on Project plan
 ---
@@ -96,7 +96,7 @@ A typed key may use letters and digits of any script, `-` and `_`, from 1 to 64 
 
 `Permanent Links: Remove key` removes one key from the file, after asking, because every link that uses it stops working. A file with several keys asks which one first.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Remove the key of New note
 ---
@@ -109,7 +109,7 @@ Manual equivalent: open a keyed note and run `Permanent Links: Remove key`.
 
 An attachment gets a key just like a note, but the key lives only in `keys.json`, because an attachment has no properties to hold it. Its key is generated independently of its file name.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Copy and open the permanent link of floor-plan.svg
 ---
