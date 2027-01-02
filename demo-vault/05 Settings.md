@@ -49,7 +49,7 @@ The idea and the shape of the setting come from `Vault Permalink Kit` (MIT, Copy
 
 The link `obsidian://permanent-links?vault=<vault>&key=floor-plan` names a key nobody assigned. Open it with the setting off and the notice reports an unknown key:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the link key=floor-plan
 ---
@@ -58,14 +58,14 @@ await require('/demoSetup.ts').openFloorPlanByName(app);
 
 Turn the setting on, and the same link opens the attachment `floor-plan.svg`, the one file with that name. The change applies live, with no reload.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Turn shouldResolveUniqueFileNames on
 ---
 await require('/demoSetup.ts').setShouldResolveUniqueFileNames(app, true);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the link key=floor-plan again
 ---
@@ -76,7 +76,7 @@ Manual equivalent: turn on **Resolve unique file names** in the settings tab and
 
 When you are done, put it back:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Turn shouldResolveUniqueFileNames off
 ---
